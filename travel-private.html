@@ -196,6 +196,16 @@
   .stay-pin b{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#fff7e0;border:2px solid #14201a;
               font-size:13px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35)}
   .day .bed{position:absolute;top:2px;right:4px;font-size:.62rem;line-height:1}
+  .day .tmpl{position:absolute;top:2px;left:4px;font-size:.62rem;line-height:1}
+  .tk-temple{font-size:.74rem;line-height:1.45;color:var(--text)}
+  .ticket.next .tk-temple{color:#e8efe9}
+  .tk-temple.check,.leg.temple.check small{font-style:italic}
+  .leg.temple b{font-weight:500}
+  .leg.temple .tmpl{display:inline-block;margin-right:.4rem}
+  .temple-pin{background:none;border:0}
+  .temple-pin b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffe2c2;border:2px solid #14201a;
+                font-size:14px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .temple-pin.check b{border-style:dashed;background:#fff3e6}
   .ticket.next .tk-gap{color:#ffb3bf}
   .tk-stub{flex:0 0 86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;padding:.6rem;
            border-left:2px dashed var(--border)}
@@ -276,6 +286,7 @@
             <label id="year-wrap" hidden><select id="year" aria-label="Year"></select></label>
           </div>
           <div class="tools" role="group" aria-label="Display">
+            <button class="pill" type="button" id="temples-btn" aria-pressed="false" hidden title="Show only trips with a temple visit">🛕 TEMPLES</button>
             <button class="pill" type="button" id="labels-btn" aria-pressed="true">CITY NAMES</button>
             <button class="pill" type="button" id="full-btn" aria-pressed="false">FULL SCREEN</button>
           </div>
@@ -379,8 +390,8 @@ const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'
 const fmtKm = n => Math.round(n).toLocaleString('en-IN');
 
 let tokenClient, accessToken;
-let LEGS = [], PLACES = {}, HOME = '', STAYS = [], PLANS = [];
-let state = { tab: 'map', year: null, month: null, trip: null, labels: true, full: false, q: '' };
+let LEGS = [], PLACES = {}, HOME = '', STAYS = [], PLANS = [], TEMPLES = [];
+let state = { tab: 'map', year: null, month: null, trip: null, labels: true, full: false, q: '', temples: false };
 try { state.labels = localStorage.getItem('deepu-travel-labels') !== 'off'; } catch (e){}
 
 /* ── dates ─────────────────────────────────────────────────────────*/
@@ -500,6 +511,25 @@ async function loadAll(){
       };
     }).filter(Boolean).sort((a, b) => a.at - b.at);
   } catch (e){ PLANS = []; }
+  /* Temples are optional too. A visit joins its trip by name, or else by
+     falling inside the trip's dates; one with no trip makes a trip of its own.
+     status "check" marks a visit assumed from a trip and not yet confirmed. */
+  TEMPLES = [];
+  try {
+    const tp = await api('/values/Temples?valueRenderOption=UNFORMATTED_VALUE');
+    TEMPLES = rowsOf(tp.values || []).map(o => {
+      const d = parseWhen(o.date), name = String(o.name || '').trim();
+      if (!d || !name) return null;
+      const place = String(o.place || '').trim(), lat = parseFloat(o.lat), lon = parseFloat(o.lon);
+      const at = isFinite(lat) && isFinite(lon) ? { lat, lon } : PLACES[place] ? { lat: PLACES[place].lat, lon: PLACES[place].lon } : null;
+      return {
+        id: String(o.id || ''), name, place, deity: String(o.deity || ''), on: d, at,
+        trip: String(o.trip || '').trim(), who: String(o.with || ''), note: String(o.note || ''),
+        check: String(o.status || '').toLowerCase().trim() === 'check',
+      };
+    }).filter(Boolean).sort((a, b) => a.on.at - b.on.at);
+  } catch (e){ TEMPLES = []; }
+  linkTemples();
   SEARCH_TEXT = null;
 }
 
@@ -527,6 +557,8 @@ function searchText(){
   PLANS.forEach(p => add(p.trip, p.what, p.place, p.note));
   STAYS.forEach(st => add(stayKey(st), stayKey(st), st.name, st.place, st.type, st.via, st.who, st.note,
                          'stay hotel', st.in.day.slice(0, 4), MONTHS[st.in.at.getMonth()]));
+  TEMPLES.forEach(tp => add(tripOfTemple(tp), tripOfTemple(tp), tp.name, tp.place, tp.deity, tp.who, tp.note,
+                         'temple darshan', tp.on.day.slice(0, 4), MONTHS[tp.on.at.getMonth()]));
   m.forEach((v, k) => m.set(k, ' ' + v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ') + ' '));
   return (SEARCH_TEXT = m);
 }
@@ -547,6 +579,24 @@ function legsInView(){
 function staysInView(){
   if (searching()){ const hit = matchingTrips(); return STAYS.filter(st => hit.has(stayKey(st))); }
   return STAYS.filter(st => inPeriod(st.in.at));
+}
+/* The trip a temple visit belongs to: its trip column if that names a trip
+   in the log, else the trip (or stay) whose dates it falls in, else its own. */
+const templeOwnKey = tp => tp.trip || `${tp.place || tp.name} darshan`;
+const tripOfTemple = tp => tp.key;
+function linkTemples(){
+  const spans = new Map();   // trip → [first day, last day]
+  LEGS.forEach(l => { const s = spans.get(l.trip); spans.set(l.trip, s ? [s[0] < l.dep.day ? s[0] : l.dep.day, s[1] > l.arr.day ? s[1] : l.arr.day] : [l.dep.day, l.arr.day]); });
+  const stayTrips = new Set(STAYS.map(stayKey));
+  TEMPLES.forEach(tp => {
+    if (tp.trip && (spans.has(tp.trip) || stayTrips.has(tp.trip))){ tp.key = tp.trip; return; }
+    const hit = !tp.trip && [...spans.entries()].find(([, s]) => tp.on.day >= s[0] && tp.on.day <= s[1]);
+    tp.key = hit ? hit[0] : templeOwnKey(tp);
+  });
+}
+function templesInView(){
+  if (searching()){ const hit = matchingTrips(); return TEMPLES.filter(tp => hit.has(tripOfTemple(tp))); }
+  return TEMPLES.filter(tp => inPeriod(tp.on.at));
 }
 function tripsOf(legs){
   const map = new Map();
@@ -569,7 +619,26 @@ function tripsOf(legs){
       stays: STAYS.filter(st => st.trip ? st.trip === name : (st.in.day >= start && st.in.day <= end)),
       plans: PLANS.filter(p => p.trip ? p.trip === name : (p.day >= start && p.day <= end)),
     };
-  }).concat(stayOnlyTrips(map)).sort((a, b) => a.start < b.start ? -1 : 1);
+  }).concat(stayOnlyTrips(map)).concat(templeOnlyTrips(map))
+    .map(t => (t.temples = t.temples || TEMPLES.filter(tp => tripOfTemple(tp) === t.name), t))
+    .sort((a, b) => a.start < b.start ? -1 : 1);
+}
+/* A temple visit with no tickets or stays in its trip (a day out with Guruji, a darshan by car). */
+function templeOnlyTrips(legTrips){
+  const today = keyOf(now()), groups = new Map();
+  const stayTrips = new Set(STAYS.map(stayKey));
+  templesInView().map(tp => [tripOfTemple(tp), tp])
+    .filter(([k]) => !legTrips.has(k) && !stayTrips.has(k))
+    .forEach(([k, tp]) => { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(tp); });
+  return [...groups.entries()].map(([name, ts]) => {
+    const start = ts[0].on.day, end = ts[ts.length - 1].on.day;
+    return {
+      name, legs: [], start, end, gaps: [], route: [...new Set(ts.map(tp => tp.place).filter(Boolean))].join(' · '),
+      who: [...new Set(ts.flatMap(tp => tp.who.split(',').map(x => x.trim()).filter(Boolean)))],
+      modes: [], km: 0, est: false, co2: 0, nights: dayNum(end) - dayNum(start),
+      done: ts.every(tp => tp.on.at <= now()), startsIn: dayNum(start) - dayNum(today), stays: [], plans: [], temples: ts, templeOnly: true,
+    };
+  });
 }
 /* A stay with no tickets in its trip (a road trip, say) still makes a trip of its own. */
 function stayOnlyTrips(legTrips){
@@ -588,7 +657,7 @@ function stayOnlyTrips(legTrips){
   });
 }
 function yearsAvailable(){
-  const ys = new Set(LEGS.map(l => l.dep.at.getFullYear()));
+  const ys = new Set([...LEGS.map(l => l.dep.at.getFullYear()), ...TEMPLES.map(tp => tp.on.at.getFullYear())]);
   ys.add(+SINCE.slice(0, 4));
   return [...ys].sort((a, b) => b - a);
 }
@@ -613,6 +682,9 @@ function renderStats(legs, trips){
     + stays.filter(st => st.out.at > now()).reduce((s, st) => s + stayCO2(st), 0);
   const nightsCO2 = stays.filter(st => st.out.at <= now()).reduce((s, st) => s + stayCO2(st), 0);
   const flyCO2 = done.filter(l => l.mode === 'flight').reduce((s, l) => s + legCO2(l), 0), totalCO2 = travelCO2 + nightsCO2;
+  const temples = trips.flatMap(t => t.temples || []), tDoneT = temples.filter(tp => tp.on.at <= now());
+  const tSure = new Set(tDoneT.filter(tp => !tp.check).map(tp => tp.name)), tMaybe = new Set(tDoneT.filter(tp => tp.check && !tSure.has(tp.name)).map(tp => tp.name));
+  const tAhead = temples.length - tDoneT.length;
   const hNights = stays.filter(st => st.out.at <= now()).reduce((n, st) => n + st.nights, 0);
   const stat = (big, label, more) => `<div class="stat"><b>${big}</b><span>${label}</span>${more ? `<em>${more}</em>` : ''}</div>`;
   $('stats').innerHTML =
@@ -622,6 +694,8 @@ function renderStats(legs, trips){
     stat(nights, nights === 1 ? 'night away' : 'nights away', nightsAhead ? `+${nightsAhead} ahead` : '') +
     stat(sDone, sDone === 1 ? 'hotel' : 'hotels',
          [hNights ? `${hNights} night${hNights === 1 ? '' : 's'}` : '', stays.length > sDone ? `+${stays.length - sDone} ahead` : ''].filter(Boolean).join(' · ')) +
+    (TEMPLES.length ? stat(`🛕 ${tSure.size}`, tSure.size === 1 ? 'temple' : 'temples',
+         [tDoneT.length > tSure.size + tMaybe.size ? `${tDoneT.length} darshans` : '', tMaybe.size ? `+${tMaybe.size} to confirm` : '', tAhead ? `+${tAhead} ahead` : ''].filter(Boolean).join(' · ')) : '') +
     `<div class="stat co2" title="Flights ${fmtCO2(flyCO2)}, trains, buses and road ${fmtCO2(travelCO2 - flyCO2)}, hotel nights ${fmtCO2(nightsCO2)}">` +
       `<b>${fmtCO2(totalCO2).replace(/ (t|kg)$/, '<small> $1</small>')}</b><span>CO₂e emitted</span>` +
       `<em>${[totalCO2 ? `${Math.round(100 * flyCO2 / totalCO2)}% flying` : '', aheadCO2 ? `+${fmtCO2(aheadCO2)}` : ''].filter(Boolean).join(' · ')}</em></div>`;
@@ -672,7 +746,7 @@ function octilinear(a, b){
 function renderNetwork(legs){
   const names = [...new Set([HOME, ...legs.flatMap(l => [l.from, l.to])].filter(n => PLACES[n]))];
   if (!legs.length){
-    $('net').innerHTML = `<p class="empty">No journeys in this period.</p>`;
+    $('net').innerHTML = `<p class="empty">No journeys in this period.${templesInView().length ? ' Its temple visits have no tickets in the log; see them on the Real map.' : ''}</p>`;
     return;
   }
   const pos = layoutPlaces(names);
@@ -785,6 +859,8 @@ async function renderMap(legs){
   inView.forEach(l => { const a = PLACES[l.from], b = PLACES[l.to]; if (a && b) pts.push([a.lat, a.lon], [b.lat, b.lon]); });
   if (state.trip && !legs.some(l => l.trip === state.trip))
     STAYS.filter(st => stayKey(st) === state.trip).forEach(st => { const p = PLACES[st.place]; if (p) pts.push([p.lat, p.lon]); });
+  if (state.trip) TEMPLES.filter(tp => tripOfTemple(tp) === state.trip && tp.at).forEach(tp => pts.push([tp.at.lat, tp.at.lon]));
+  else if (state.temples) templePins(legs).forEach(tp => pts.push([tp.at.lat, tp.at.lon]));
   map.invalidateSize();
   if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 9 });
   else if (PLACES[HOME]) map.setView([PLACES[HOME].lat, PLACES[HOME].lon], 6);
@@ -828,7 +904,12 @@ async function renderMap(legs){
   });
   /* where you slept: one pin per stay, set just above its city's dot */
   const tripNames = new Set(legs.map(l => l.trip)), legPlaces = new Set(legs.flatMap(l => [l.from, l.to]));
+  /* with Temples on, only the stays of trips that still show */
+  const templeTrips = new Set(TEMPLES.map(tripOfTemple));
+  const legDays = legs.map(l => [l.dep.day, l.arr.day]);
   [...new Set([...STAYS.filter(st => tripNames.has(st.trip)), ...staysInView()])]
+    .filter(st => !state.temples || tripNames.has(st.trip) || templeTrips.has(stayKey(st))
+                  || (!st.trip && legDays.some(([a, b]) => st.in.day >= a && st.in.day <= b)))
     .forEach(st => {
       const p = PLACES[st.place]; if (!p) return;
       const faded = state.trip && stayKey(st) !== state.trip;
@@ -843,6 +924,14 @@ async function renderMap(legs){
       }) }).bindTooltip(`${st.name} · ${fmtRange(st.in.day, st.out.day)} · ${st.nights} night${st.nights === 1 ? '' : 's'}`)
         .addTo(mapLayer);
     });
+  /* temples: a round pin at the temple itself; dashed while the visit is still to confirm */
+  templePins(legs).forEach(tp => {
+    const faded = state.trip && tripOfTemple(tp) !== state.trip;
+    L.marker([tp.at.lat, tp.at.lon], { keyboard: false, zIndexOffset: 450, opacity: faded ? 0.25 : 1, icon: L.divIcon({
+      className: `temple-pin${tp.check ? ' check' : ''}`, iconSize: [26, 26], iconAnchor: [13, 13], html: '<b>🛕</b>',
+    }) }).bindTooltip(`${tp.name}${tp.deity ? ` · ${tp.deity}` : ''} · ${fmtDay(tp.on.day)} ${tp.on.day.slice(0, 4)}${tp.check ? ' · to confirm' : ''}`)
+      .addTo(mapLayer);
+  });
   /* where the picked trip began and where it finished */
   const tl = state.trip ? legs.filter(l => l.trip === state.trip) : [];
   if (tl.length){
@@ -856,6 +945,11 @@ async function renderMap(legs){
 }
 
 /* ── calendar ──────────────────────────────────────────────────────*/
+/* Temples to pin: those in view, plus any on a trip whose legs are in view. */
+function templePins(legs){
+  const tripNames = new Set(legs.map(l => l.trip));
+  return [...new Set([...TEMPLES.filter(tp => tripNames.has(tripOfTemple(tp))), ...templesInView()])].filter(tp => tp.at);
+}
 function renderCalendar(legs, trips){
   const months = state.month != null ? [state.month]
     : [...Array(12).keys()].filter(m => monthImported(state.year, m) && new Date(state.year, m, 1) <= lastShownMonth());
@@ -865,6 +959,8 @@ function renderCalendar(legs, trips){
   trips.forEach(t => { for (let n = dayNum(t.start); n <= dayNum(t.end); n++) away.set(n, t.name); });
   const beds = new Map();                       // dayNum → stay slept in that night
   STAYS.forEach(st => { for (let n = dayNum(st.in.day); n < dayNum(st.out.day); n++) beds.set(n, st); });
+  const darshans = new Map();                   // day key → temples visited that day
+  TEMPLES.forEach(tp => { if (!darshans.has(tp.on.day)) darshans.set(tp.on.day, []); darshans.get(tp.on.day).push(tp); });
   const moves = new Map();                      // day key → legs leaving that day
   legs.forEach(l => { if (!moves.has(l.dep.day)) moves.set(l.dep.day, []); moves.get(l.dep.day).push(l); });
   const DOW = ['M','T','W','T','F','S','S'];
@@ -877,16 +973,16 @@ function renderCalendar(legs, trips){
       if (trip) awayCount++;
       const cls = ['day', trip ? 'away' : '', trip && n > todayN ? 'up' : '', key === today ? 'today' : '',
                    state.trip && trip && trip !== state.trip ? 'dimmed' : ''].filter(Boolean).join(' ');
-      const bed = beds.get(n);
-      const tip = [fmtDay(key), trip || '', bed ? `night at ${bed.name}` : '', ...mv.map(l => `${l.from} → ${l.to} (${MODES[l.mode].label.toLowerCase()})`)].filter(Boolean).join(' · ');
-      cells += `<div class="${cls}" title="${esc(tip)}"><span>${d}</span>${bed ? '<b class="bed" aria-hidden="true">🛏</b>' : ''}${mv.length ? `<span class="dots" aria-hidden="true">${mv.map(l => `<i style="background:${MODES[l.mode].color}"></i>`).join('')}</span>` : ''}</div>`;
+      const bed = beds.get(n), dz = darshans.get(key) || [];
+      const tip = [fmtDay(key), trip || '', ...dz.map(tp => `🛕 ${tp.name}`), bed ? `night at ${bed.name}` : '', ...mv.map(l => `${l.from} → ${l.to} (${MODES[l.mode].label.toLowerCase()})`)].filter(Boolean).join(' · ');
+      cells += `<div class="${cls}" title="${esc(tip)}"><span>${d}</span>${dz.length ? '<b class="tmpl" aria-hidden="true">🛕</b>' : ''}${bed ? '<b class="bed" aria-hidden="true">🛏</b>' : ''}${mv.length ? `<span class="dots" aria-hidden="true">${mv.map(l => `<i style="background:${MODES[l.mode].color}"></i>`).join('')}</span>` : ''}</div>`;
     }
     return `<div class="cal"><h3>${MONTHS[m]} ${state.year}<small>${awayCount ? `${awayCount} DAY${awayCount > 1 ? 'S' : ''} AWAY` : 'HOME ALL MONTH'}</small></h3><div class="cal-grid">${cells}</div></div>`;
   }).join('')}</div>
   <div class="cal-key"><span><i style="background:var(--run-dim);border:1px solid var(--run)"></i>Away</span>
     <span><i style="border:1px dashed var(--run)"></i>Away, still ahead</span>
     <span><i style="outline:2px solid var(--text);outline-offset:-2px"></i>Today</span>
-    <span>Dots mark the day a leg leaves, coloured by mode</span><span>🛏 a night at a booked stay</span></div>`;
+    <span>Dots mark the day a leg leaves, coloured by mode</span><span>🛏 a night at a booked stay</span>${TEMPLES.length ? '<span>🛕 a temple visit</span>' : ''}</div>`;
 }
 /* Calendars run up to the later of this month and the last journey. */
 function lastShownMonth(){
@@ -914,9 +1010,9 @@ function ticketHTML(t, next){
   const sel = state.trip === t.name;
   const modes = t.modes.map(m => `<i style="background:${MODES[m].color}" aria-hidden="true"></i>${MODES[m].label.toUpperCase()}`).join(' ');
   const tCO2 = t.co2 + t.stays.reduce((s, st) => s + stayCO2(st), 0);
-  const sub = [t.stayOnly ? 'no tickets in the log' : `${t.est ? '≈' : ''}${fmtKm(t.km)} km`, tCO2 ? `${fmtCO2(tCO2)} CO₂e` : '', t.nights ? `${t.nights} night${t.nights > 1 ? 's' : ''}` : 'day trip',
+  const sub = [t.stayOnly || t.templeOnly ? 'no tickets in the log' : `${t.est ? '≈' : ''}${fmtKm(t.km)} km`, tCO2 ? `${fmtCO2(tCO2)} CO₂e` : '', t.nights ? `${t.nights} night${t.nights > 1 ? 's' : ''}` : 'day trip',
                t.who.length ? `with ${t.who.join(', ')}` : ''].filter(Boolean).join(' · ');
-  const stub = t.done ? (t.stayOnly ? [t.nights, t.nights === 1 ? 'night' : 'nights'] : [t.legs.length, t.legs.length === 1 ? 'leg' : 'legs'])
+  const stub = t.done ? (t.templeOnly ? [t.temples.length, t.temples.length === 1 ? 'temple' : 'temples'] : t.stayOnly ? [t.nights, t.nights === 1 ? 'night' : 'nights'] : [t.legs.length, t.legs.length === 1 ? 'leg' : 'legs'])
     : t.startsIn > 0 ? [t.startsIn, t.startsIn === 1 ? 'day to go' : 'days to go']
     : ['now', 'on the road'];
   let html = `<button class="ticket${next ? ' next' : ''}" type="button" data-trip="${esc(t.name)}" aria-pressed="${sel}" aria-expanded="${sel}">
@@ -926,6 +1022,7 @@ function ticketHTML(t, next){
       <span class="tk-route">${esc(t.route)}</span>
       <span class="tk-sub">${esc(sub)}</span>
       ${t.stays.map(st => `<span class="tk-stay">🛏 ${esc(st.name)}${st.place ? `, ${esc(st.place)}` : ''} · ${st.nights} night${st.nights === 1 ? '' : 's'}</span>`).join('')}
+      ${(t.temples || []).map(tp => `<span class="tk-temple${tp.check ? ' check' : ''}">🛕 ${esc(tp.name)}${tp.check ? ' · to confirm' : ''}</span>`).join('')}
       ${t.gaps.map(g => `<span class="tk-gap">No ticket in the log: ${esc(g)}</span>`).join('')}
     </span>
     <span class="tk-stub"><b>${stub[0]}</b><span>${stub[1]}</span></span>
@@ -936,8 +1033,16 @@ function ticketHTML(t, next){
                   ...t.stays.map(st => ({ at: +st.in.at + 1, stay: st })),
                   /* a plan item with no clock time sits mid-morning: after an
                      early drive or a check-in, before the afternoon */
-                  ...t.plans.map(p => ({ at: p.at + (p.time ? 2 : 9 * 3600000), plan: p }))].sort((a, b) => a.at - b.at);
+                  ...t.plans.map(p => ({ at: p.at + (p.time ? 2 : 9 * 3600000), plan: p })),
+                  ...(t.temples || []).map(tp => ({ at: +tp.on.at + 3, temple: tp }))].sort((a, b) => a.at - b.at);
     html += `<div class="legs">${rows.map(r => {
+      if (r.temple){
+        const tp = r.temple;
+        const detail = [tp.deity, tp.place, tp.who ? `with ${tp.who}` : '', tp.note, tp.check ? 'not confirmed yet' : ''].filter(Boolean).join(' · ');
+        return `<div class="leg temple${tp.check ? ' check' : ''}"><time>${esc(fmtDay(tp.on.day))}</time>
+          <div><b><span class="tmpl" aria-hidden="true">🛕</span>${esc(tp.name)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</div>
+          <span class="km">darshan</span></div>`;
+      }
       if (r.plan){
         const p = r.plan;
         const detail = [p.place, p.note].filter(Boolean).join(' · ');
@@ -997,7 +1102,13 @@ function renderStack(trips){
 
 /* ── render ────────────────────────────────────────────────────────*/
 function render(){
-  const legs = legsInView(), trips = tripsOf(legs);
+  let legs = legsInView(), trips = tripsOf(legs);
+  /* Temples on: keep only the trips with a temple visit, and their legs */
+  if (state.temples){
+    trips = trips.filter(t => t.temples && t.temples.length);
+    const keep = new Set(trips.map(t => t.name));
+    legs = legs.filter(l => keep.has(l.trip));
+  }
   if (state.trip && !trips.some(t => t.name === state.trip)) state.trip = null;
   const period = searching() ? `SEARCH “${state.q.trim()}”` : state.month == null ? String(state.year) : `${MONTHS[state.month]} ${state.year}`;
   $('search-note').hidden = !searching();
@@ -1012,7 +1123,9 @@ function render(){
   $('kicker').textContent = `TRAVEL NETWORK · ${period.toUpperCase()}${HOME ? ` · EVERY LINE STARTS AT ${HOME.toUpperCase()}` : ''}`;
   renderStats(legs, trips);
   $('legend').innerHTML = Object.entries(MODES).map(([, m]) => `<span><i style="background:${m.color}"></i>${m.label}</span>`).join('') +
-    `<span><i class="dash"></i>Still ahead</span>` + (STAYS.length ? '<span>🛏 Stay</span>' : '');
+    `<span><i class="dash"></i>Still ahead</span>` + (STAYS.length ? '<span>🛏 Stay</span>' : '') + (TEMPLES.length ? '<span>🛕 Temple</span>' : '');
+  $('temples-btn').hidden = !TEMPLES.length;
+  $('temples-btn').setAttribute('aria-pressed', String(state.temples));
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab)));
   $('labels-btn').hidden = state.tab !== 'map';
   $('labels-btn').setAttribute('aria-pressed', String(state.labels));
@@ -1034,7 +1147,8 @@ function render(){
     CO₂e uses the UK government's 2026 conversion factors: flights per passenger-km with the extra warming at altitude included
     (0.229 kg under 700 km, 0.126 up to 3,700 km, 0.117 beyond), trains 0.031, buses 0.039, and the whole car at 0.17 kg per km;
     hotel nights 66 kg in India and 16.1 kg in the US per room-night, campsites nothing. Treat it as an estimate. To add a journey, add a row to the
-    <code>Journeys</code> tab of the Trips Ledger Sheet, and a row to <code>Places</code> for any new city.`;
+    <code>Journeys</code> tab of the Trips Ledger Sheet, and a row to <code>Places</code> for any new city;
+    for a temple visit, add a row to <code>Temples</code> (status <code>check</code> shows it as still to confirm).`;
 }
 
 document.addEventListener('click', e => {
@@ -1049,6 +1163,7 @@ document.addEventListener('click', e => {
     if (state.trip && window.innerWidth <= 980) document.querySelector('.grid > .card').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
+  if (e.target.closest('#temples-btn')){ state.temples = !state.temples; state.trip = null; render(); return; }
   if (e.target.closest('#labels-btn')){
     state.labels = !state.labels;
     try { localStorage.setItem('deepu-travel-labels', state.labels ? 'on' : 'off'); } catch (err){}
