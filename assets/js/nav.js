@@ -35,8 +35,27 @@
     { key: 'travel',   href: 'travel-private.html',         icon: '🚇', label: 'Travel',        group: 'private', desc: 'Where I went: network, map and calendar' },
     { key: 'embers',   href: 'embers-tides-private.html',   icon: '🔥', label: 'Embers',        group: 'private', desc: 'Coded intake index' },
   ];
+  /* Private links show only once you've signed in on this browser (see
+     auth.js). That keeps the nav tidy for visitors; it isn't the lock —
+     the private Sheets are shared only with you. */
+  const known = () => { try { return localStorage.getItem('deepu.me') === '1'; } catch { return false; } };
+  const visible = () => LINKS.filter(l => l.group !== 'private' || known());
+
   // index.html builds its launcher cards from this same list.
-  window.DEEPU_LINKS = LINKS;
+  window.DEEPU_LINKS = visible();
+
+  /* One sign-in for the whole site: make sure auth.js is on every page.
+     Private pages load it themselves straight after Google's script (it
+     must wrap the token client before the page builds one), so wait for
+     the parser to finish before deciding it's missing. */
+  const ensureAuth = () => {
+    if (window.DeepuAuth || document.querySelector('script[src$="assets/js/auth.js"]')) return;
+    const el = document.createElement('script');
+    el.src = 'assets/js/auth.js';
+    document.head.appendChild(el);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureAuth);
+  else ensureAuth();
 
   function pillHTML(link, active) {
     const isActive = link.key === active;
@@ -45,7 +64,8 @@
   }
 
   function groupHTML(group, label, active) {
-    const items = LINKS.filter(l => l.group === group).map(l => pillHTML(l, active)).join('');
+    if (group === 'private' && !known()) return '';
+    const items = visible().filter(l => l.group === group).map(l => pillHTML(l, active)).join('');
     return `<div class="nav-drawer-group">
       <div class="nav-drawer-label">${label}</div>
       <div class="nav-drawer-list">${items}</div>
@@ -54,18 +74,29 @@
 
   class DeepuNav extends HTMLElement {
     connectedCallback() {
-      const active = this.getAttribute('active') || '';
       // Page-specific extras (e.g. todo.html's Trash button) authored as
       // light-dom children of <deepu-nav> get slotted into .nav-right.
-      const extra = this.innerHTML.trim();
+      if (this._extra === undefined) this._extra = this.innerHTML.trim();
+      this._render();
+      if (!this._listening) {
+        this._listening = true;
+        window.addEventListener('deepu-auth', () => this._render());
+      }
+    }
+
+    _render() {
+      const active = this.getAttribute('active') || '';
+      const extra = this._extra;
+      const signedIn = known();
 
       this.innerHTML = `
 <nav aria-label="Primary">
   <a class="nav-logo" href="index.html">deepu<span>-life</span></a>
   <div class="nav-right">
-    <div class="nav-pills">${LINKS.map(l => pillHTML(l, active)).join('')}</div>
+    <div class="nav-pills">${visible().map(l => pillHTML(l, active)).join('')}</div>
     ${extra}
     <button class="theme-toggle" aria-label="Toggle theme" title="Toggle theme">☀️</button>
+    <button class="theme-toggle nav-auth" type="button" aria-label="${signedIn ? 'Sign out' : 'Sign in'}" title="${signedIn ? 'Signed in — tap to sign out' : 'Sign in to see private pages'}">${signedIn ? '🔓' : '🔑'}</button>
     <button class="nav-toggle" aria-label="Menu" aria-expanded="false">☰</button>
   </div>
 </nav>
@@ -84,6 +115,37 @@
 </aside>`.trim();
 
       this._wireDrawer();
+      this._wireAuth(signedIn);
+      // theme.js wires the theme button once on load; a re-render (after
+      // signing in from the nav) replaces it, so wire the new one here.
+      // The 🔑 button sits after it, so theme.js's querySelector still
+      // finds the theme button first.
+      if (this._rendered && typeof toggleTheme === 'function') {
+        const t = this.querySelector('.theme-toggle:not(.nav-auth)');
+        if (t) t.addEventListener('click', toggleTheme);
+        if (typeof applyTheme === 'function') applyTheme(document.documentElement.dataset.theme || 'dark');
+      }
+      this._rendered = true;
+    }
+
+    _wireAuth(signedIn) {
+      const btn = this.querySelector('.nav-auth');
+      if (!btn) return;
+      btn.addEventListener('click', async () => {
+        if (!window.DeepuAuth) { alert('Sign-in is still loading — try again in a moment.'); return; }
+        if (signedIn) {
+          if (!confirm('Sign out of the private pages on this browser?')) return;
+          DeepuAuth.signOut();
+          location.reload();
+          return;
+        }
+        try {
+          await DeepuAuth.signIn();
+          // Public pages (and Home's cards) were built without the private
+          // links — reload to show them. Private pages unlock in place.
+          if (!DeepuAuth.pageClients()) location.reload();
+        } catch (e) { alert(e.message); }
+      });
     }
 
     _wireDrawer() {

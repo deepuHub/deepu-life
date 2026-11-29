@@ -113,7 +113,9 @@ const stats = statsFor(saved && saved.data);
 const links = (window.DEEPU_LINKS || []).filter(l => l.key !== 'index');
 const GROUPS = [['public', 'Public'], ['private', 'Private']];
 
-document.getElementById('groups').innerHTML = GROUPS.map(([g, label]) => `
+// Private cards appear only after signing in (nav.js filters DEEPU_LINKS),
+// so skip a group that ends up empty rather than show a bare heading.
+document.getElementById('groups').innerHTML = GROUPS.filter(([g]) => links.some(l => l.group === g)).map(([g, label]) => `
   <section class="group" aria-label="${label}">
     <div class="group-label">${label}</div>
     <div class="cards">${links.filter(l => l.group === g).map(l => cardHTML(l, stats[l.key])).join('')}</div>
