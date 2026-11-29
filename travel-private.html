@@ -189,6 +189,9 @@
   .ticket.next .tk-stay{color:#e8efe9}
   .leg.stay b{font-weight:500}
   .leg.stay .bed{display:inline-block;margin-right:.4rem}
+  .leg.plan .pin{display:inline-block;margin-right:.4rem}
+  .leg.plan b{font-weight:500}
+  .leg.plan time{opacity:.75}
   .stay-pin{background:none;border:0}
   .stay-pin b{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#fff7e0;border:2px solid #14201a;
               font-size:13px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -376,7 +379,7 @@ const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'
 const fmtKm = n => Math.round(n).toLocaleString('en-IN');
 
 let tokenClient, accessToken;
-let LEGS = [], PLACES = {}, HOME = '', STAYS = [];
+let LEGS = [], PLACES = {}, HOME = '', STAYS = [], PLANS = [];
 let state = { tab: 'map', year: null, month: null, trip: null, labels: true, full: false, q: '' };
 try { state.labels = localStorage.getItem('deepu-travel-labels') !== 'off'; } catch (e){}
 
@@ -480,12 +483,37 @@ async function loadAll(){
       };
     }).filter(Boolean).sort((a, b) => a.in.at - b.in.at);
   } catch (e){ STAYS = []; }
+  /* Plan is what you mean to do once you are there, as opposed to how you
+     got there. Optional too: a Sheet without a Plan tab still loads. */
+  PLANS = [];
+  try {
+    const pl = await api('/values/Plan?valueRenderOption=UNFORMATTED_VALUE');
+    PLANS = rowsOf(pl.values || []).map(o => {
+      const d = parseWhen(o.date), what = String(o.what || '').trim();
+      if (!d || !what) return null;
+      const time = String(o.time || '').trim();
+      return {
+        id: String(o.id || ''), day: d.day, time, what,
+        place: String(o.place || '').trim(), trip: String(o.trip || '').trim(),
+        note: String(o.note || ''),
+        at: dayStart(d.day) + (time ? (+time.slice(0, 2) * 60 + +time.slice(3, 5)) * 60000 : 0),
+      };
+    }).filter(Boolean).sort((a, b) => a.at - b.at);
+  } catch (e){ PLANS = []; }
   SEARCH_TEXT = null;
 }
 
 /* ── derived ───────────────────────────────────────────────────────*/
 const now = () => new Date();
-const isDone = leg => !leg.planned && leg.arr.at <= now();
+/* A date with no clock time parses to noon, so this is how you get back to
+   the top of that day. */
+function dayStart(day){
+  const [y, m, d] = String(day).split('-').map(Number);
+  return +new Date(y, m - 1, d);
+}
+/* Something that already happened is done, whether or not a ticket was ever
+   bought for it: "planned" only means anything about a journey still ahead. */
+const isDone = leg => leg.arr.at <= now();
 /* Search runs across every year. A trip matches when every word typed appears
    somewhere in it: its name, its cities, carriers, flight or train numbers,
    hotels, co-travellers, notes, the year or the month. */
@@ -496,6 +524,7 @@ function searchText(){
   const m = new Map(), add = (k, ...bits) => m.set(k, (m.get(k) || '') + ' ' + bits.filter(Boolean).join(' '));
   LEGS.forEach(l => add(l.trip, l.trip, l.from, l.to, MODES[l.mode].label, l.carrier, l.ref, l.who, l.note,
                          l.dep.day.slice(0, 4), MONTHS[l.dep.at.getMonth()], l.planned ? 'planned' : ''));
+  PLANS.forEach(p => add(p.trip, p.what, p.place, p.note));
   STAYS.forEach(st => add(stayKey(st), stayKey(st), st.name, st.place, st.type, st.via, st.who, st.note,
                          'stay hotel', st.in.day.slice(0, 4), MONTHS[st.in.at.getMonth()]));
   m.forEach((v, k) => m.set(k, ' ' + v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ') + ' '));
@@ -538,6 +567,7 @@ function tripsOf(legs){
       done: ls.every(isDone), startsIn: dayNum(start) - dayNum(today),
       /* a stay joins its trip by name, or else by falling inside the trip's dates */
       stays: STAYS.filter(st => st.trip ? st.trip === name : (st.in.day >= start && st.in.day <= end)),
+      plans: PLANS.filter(p => p.trip ? p.trip === name : (p.day >= start && p.day <= end)),
     };
   }).concat(stayOnlyTrips(map)).sort((a, b) => a.start < b.start ? -1 : 1);
 }
@@ -552,7 +582,7 @@ function stayOnlyTrips(legTrips){
     return {
       name, legs: [], start, end, gaps: [], route: [...new Set(ss.map(st => st.place).filter(Boolean))].join(' · '),
       who: [...new Set(ss.flatMap(st => st.who.split(',').map(x => x.trim()).filter(Boolean)))],
-      modes: [], km: 0, est: false, co2: 0, nights: dayNum(end) - dayNum(start),
+      modes: [], km: 0, est: false, co2: 0, plans: [], nights: dayNum(end) - dayNum(start),
       done: ss.every(st => st.out.at <= now()), startsIn: dayNum(start) - dayNum(today), stays: ss, stayOnly: true,
     };
   });
@@ -891,7 +921,7 @@ function ticketHTML(t, next){
     : ['now', 'on the road'];
   let html = `<button class="ticket${next ? ' next' : ''}" type="button" data-trip="${esc(t.name)}" aria-pressed="${sel}" aria-expanded="${sel}">
     <span class="tk-main">
-      <span class="tk-meta"><span>${esc(fmtRange(t.start, t.end).toUpperCase())}${searching() ? ` ${t.start.slice(0, 4)}` : ''}</span><span>${modes}${t.legs.some(l => l.doc) ? ' <span class="tk-doc" title="Boarding pass in the log">🎫</span>' : ''}</span></span>
+      <span class="tk-meta"><span>${esc(fmtRange(t.start, t.end).toUpperCase())}${searching() ? ` ${t.start.slice(0, 4)}` : ''}</span><span>${modes}${t.legs.some(l => l.doc) ? ' <span class="tk-doc" title="Boarding pass in the log">🎫</span>' : ''}${t.plans.length ? ` <span class="tk-doc" title="${t.plans.length} thing${t.plans.length === 1 ? '' : 's'} planned">📍</span>` : ''}</span></span>
       <span class="tk-title">${esc(t.name)}</span>
       <span class="tk-route">${esc(t.route)}</span>
       <span class="tk-sub">${esc(sub)}</span>
@@ -903,8 +933,18 @@ function ticketHTML(t, next){
   if (sel){
     /* legs and stays in the order they happen; a stay sorts just after a leg that arrives the same day */
     const rows = [...t.legs.map((l, i) => ({ at: +l.dep.at, leg: l, i })),
-                  ...t.stays.map(st => ({ at: +st.in.at + 1, stay: st }))].sort((a, b) => a.at - b.at);
+                  ...t.stays.map(st => ({ at: +st.in.at + 1, stay: st })),
+                  /* a plan item with no clock time sits mid-morning: after an
+                     early drive or a check-in, before the afternoon */
+                  ...t.plans.map(p => ({ at: p.at + (p.time ? 2 : 9 * 3600000), plan: p }))].sort((a, b) => a.at - b.at);
     html += `<div class="legs">${rows.map(r => {
+      if (r.plan){
+        const p = r.plan;
+        const detail = [p.place, p.note].filter(Boolean).join(' · ');
+        return `<div class="leg plan"><time>${esc(p.time ? `${fmtDay(p.day)} ${p.time}` : fmtDay(p.day))}</time>
+          <div><b><span class="pin" aria-hidden="true">📍</span>${esc(p.what)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</div>
+          <span class="km"></span></div>`;
+      }
       if (r.stay){
         const st = r.stay;
         const detail = [`${st.type}${st.via ? ` via ${st.via}` : ''}`, `in ${fmtDay(st.in.day)}, out ${fmtDay(st.out.day)}`,
