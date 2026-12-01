@@ -1415,6 +1415,7 @@ const OCT_THEME_META = {
   'South Indian':  { emoji: '🌴' },
   'Punjabi':       { emoji: '🌾' },
   'Diwali Special':{ emoji: '🪔', label: 'Diwali Special Lunch' },
+  'Christmas Special':{ emoji: '🎄', label: 'Christmas Special Lunch' },
 };
 const OCT_LUNCH = {
   '2026-10-01': { r: ['Black Chana Salad','Burhani Raita','Bhindi Masala','Dal Panchemal','Steam Rice','Phulka','Khow Suey','Veg Roll'] },
@@ -1503,8 +1504,49 @@ const NOV_BREAKFAST = {
   '2026-11-27': { r: ['Tadka Idli, Coconut Chutney','Palak Thepla, Curd','Mix Fruit'] },
   '2026-11-30': { r: ['Mix Veg Paratha, Curd','Vegetable Upma, Coconut Chutney','Watermelon'] },
 };
-Object.assign(OCT_LUNCH, NOV_LUNCH);
-Object.assign(OCT_BREAKFAST, NOV_BREAKFAST);
+// ── DECEMBER 2026 — cafeteria menus (school email, 30 Nov). Same layout as November;
+// no evening-snack row, and Jain is only listed where it differs. 22 Dec is the Christmas
+// special lunch. Winter vacations start 23 Dec. ───────
+const DEC_LUNCH = {
+  '2026-12-01': { r: ['Mix Sprout Salad','Tomato Basil Soup','Veg Jalfrezi','Dal Panchmel','Steam Rice','Phulka','Pasta Arrabbiata',''] },
+  '2026-12-02': { r: ['Green Salad','Plain Chaas','Kofta Curry','Dal Palak','Corn Pulao','Phulka','Veg Hakka Noodles',''] },
+  '2026-12-03': { r: ['Beetroot Salad','Buttermilk','Aloo Gobi Matar Dry','Moong Dal Tadka','Steam Rice','Phulka','Fruit Custard',''],
+                  j: ['Cucumber Salad','Buttermilk','Aloo Gobi Matar Dry','Moong Dal Tadka','Steam Rice','Phulka','Fruit Custard',''] },
+  '2026-12-04': { r: ['Chinese Bhel','Lemon Coriander Soup','Chocolate Cake','Veg Hakka Noodles','Veg Schezwan Fried Rice','Veg Manchurian','Honey Chilli Lotus Stem',''] },
+  '2026-12-07': { r: ['Green Salad','Sweet Corn Soup','Paneer Lababdar','Dal Triveni','Veg Pulao','Phulka','Mexican Quesadilla',''] },
+  '2026-12-08': { r: ['Green Moong Salad','Buttermilk','Bhindi Masala','Masoor Dal Tadka','Jeera Rice','Phulka','Tomato Basil Margherita Pizza',''] },
+  '2026-12-09': { r: ['Black Chana Salad','Masala Chaas','Mix Veg','Dal Tadka','Jeera Rice','Phulka','Chocolate Pastry',''] },
+  '2026-12-10': { r: ['Rainbow Salad','Mint Mojito','Aloo Parwal Home Style','Chana Dal Tadka','Jeera Rice','Phulka','Pasta in Pomodoro Sauce',''] },
+  '2026-12-11': { r: ['Green Salad','Boondi Raita','Schezwan Noodles','Veg Biryani','Capsicum Salan','Fryums','Gulab Jamun',''] },
+  '2026-12-14': { r: ['Green Salad','Carrot Raita','Paneer Matar','Dal Adraki','Steam Rice','Phulka','Veg Momos',''],
+                  j: ['Green Salad','Cucumber Raita','Paneer Matar','Dal Adraki','Steam Rice','Phulka','Veg Momos',''] },
+  '2026-12-15': { r: ['Mix Sprout Salad','Veg Raita','Chole Masala','Dal Fry','Tawa Pulao','Phulka','Mac & Cheese',''] },
+  '2026-12-16': { r: ['Green Garden Salad','Cream of Broccoli Soup','Navaratna Korma','Dal Fry','Tadka Rice','Phulka','Tomato Cheese Bruschetta',''] },
+  '2026-12-17': { r: ['Black Chana Salad','Mix Veg Raita','Veg Diwani Handi','Masala Khichdi','Kadhi','Phulka','Spaghetti in Pomodoro',''] },
+  '2026-12-18': { r: ['Ministry Salad','Tomato Soup','Chocolate Slice Cake','Vegetable Stew','Arrabbiata Pasta','Mexican Rice','Mexican Quesadilla',''] },
+  '2026-12-21': { r: ['Green Salad','Mix Veg Raita','Paneer Tikka Masala','Dal Tadka','Jeera Rice','Phulka','Rice Kheer',''] },
+  '2026-12-22': { theme: 'Christmas Special', r: ['Christmas Garden Salad','Corn Cheese Ball','Spaghetti Pomodoro','Saffron Rice','Creamy Rajma in Tomato Herb Sauce','Cheese Garlic Bread','Chocolate Yule Log Cake',''] },
+};
+const DEC_BREAKFAST = {
+  '2026-12-01': { r: ['Corn Spinach Sandwich, Sweet Chutney','Veg Cutlet, Green Chutney','Papaya'] },
+  '2026-12-02': { r: ['Oats Chocolate Pancake, Maple Syrup','Mix Veg Poha','Mix Fruit'] },
+  '2026-12-03': { r: ['Tadka Idli, Sambar','Vermicelli Upma, Coconut Chutney','Watermelon'] },
+  '2026-12-04': { r: ['Poori, Bhaji','Dhokla, Sweet Chutney','Mix Fruit'] },
+  '2026-12-07': { r: ['Pav Bhaji, Pav','Hara Bhara Kebab, Mint Chutney','Watermelon'] },
+  '2026-12-08': { r: ['Ragi Pancake, Maple Syrup','Veg Upma, Coconut Chutney','Papaya'] },
+  '2026-12-09': { r: ['Tadka Idli, Sambar','Palak Thepla, Curd','Mix Fruit'] },
+  '2026-12-10': { r: ['Veg Roll, Sweet Chutney','Batata Poha','Watermelon'], j: ['Veg Roll, Sweet Chutney','Green Peas Poha','Watermelon'] },
+  '2026-12-11': { r: ['Plain Dosa, Coconut Chutney','Dhokla, Sweet Chutney','Mix Fruit'] },
+  '2026-12-14': { r: ['Wada, Pav','Vermicelli Upma, Coconut Chutney','Watermelon'] },
+  '2026-12-15': { r: ['Kanchipuram Idli, Sambar','Beetroot Croquettes, Sweet Chutney','Papaya'], j: ['Kanchipuram Idli, Sambar','Corn Croquettes, Sweet Chutney','Papaya'] },
+  '2026-12-16': { r: ['Aloo Paratha, Curd','Batata Poha','Mix Fruit'], j: ['Paneer Paratha, Curd','Green Peas Poha','Mix Fruit'] },
+  '2026-12-17': { r: ['Onion Utthapam, Sambar','Oats Kheer','Papaya'] },
+  '2026-12-18': { r: ['Medu Wada, Sambar','Besan Chilla, Tomato Chutney','Mix Fruit'] },
+  '2026-12-21': { r: ['Chole, Kulcha','Mix Veg Rawa Upma, Coconut Chutney','Watermelon'] },
+  '2026-12-22': { r: ['Corn Cheese Sandwich, Sweet Chutney','Mix Veg Paratha, Curd','Mix Fruit'] },
+};
+Object.assign(OCT_LUNCH, NOV_LUNCH, DEC_LUNCH);
+Object.assign(OCT_BREAKFAST, NOV_BREAKFAST, DEC_BREAKFAST);
 const octBreakfast = ([opt1, opt2, fruit]) => ({ opt1, opt2, fruit });
 const octLunch = ([salad, raita, main, dal, rice, bread, yummy]) =>
   ({ salad, raita, dessert: '', main, dal, rice, bread, yummy });
@@ -1524,6 +1566,9 @@ Object.entries(OCT_LUNCH).forEach(([d, v]) => {
   if (!MENU[d]) MENU[d] = { holiday: true, label: 'Diwali Vacations' };
 });
 if (!MENU['2026-11-24']) MENU['2026-11-24'] = { holiday: true, label: 'Guru Nanak Jayanti' };
+['2026-12-23','2026-12-24','2026-12-25','2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01'].forEach(d => {
+  if (!MENU[d]) MENU[d] = { holiday: true, label: 'Winter Vacations' };
+});
 if (!MENU['2026-10-02']) MENU['2026-10-02'] = { holiday: true, label: 'Mahatma Gandhi Jayanti' };
 if (!MENU['2026-10-20']) MENU['2026-10-20'] = { holiday: true, label: 'Dusshera' };
 
@@ -1583,6 +1628,18 @@ const MONTHS = [
       { label: 'Week 4 · Nov 30', days: ['2026-11-30'] },
     ]
   },
+  {
+    key: '2026-12',
+    label: 'December',
+    weeks: [
+      // 11 Dec Primary Sports Day (Gr 1-2), 21 Dec PTM (Gr 1-2), 22 Dec Christmas celebrations; winter vacations 23 Dec–3 Jan.
+      { label: 'Week 1 · Dec 1–4', days: ['2026-12-01','2026-12-02','2026-12-03','2026-12-04'] },
+      { label: 'Week 2 · Dec 7–11', days: ['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11'] },
+      { label: 'Week 3 · Dec 14–18', days: ['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18'] },
+      { label: 'Week 4 · Dec 21–22', days: ['2026-12-21','2026-12-22'] },
+      { label: 'Dec 23–Jan 1 · Winter break 🎄', days: ['2026-12-23','2026-12-24','2026-12-25','2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01'] },
+    ]
+  },
 ];
 
 const DAY_NAMES = {
@@ -1610,6 +1667,11 @@ const DAY_NAMES = {
   '2026-11-18':'Wed','2026-11-19':'Thu','2026-11-20':'Fri',
   '2026-11-23':'Mon','2026-11-24':'Tue','2026-11-25':'Wed','2026-11-26':'Thu','2026-11-27':'Fri',
   '2026-11-30':'Mon',
+  '2026-12-01':'Tue','2026-12-02':'Wed','2026-12-03':'Thu','2026-12-04':'Fri',
+  '2026-12-07':'Mon','2026-12-08':'Tue','2026-12-09':'Wed','2026-12-10':'Thu','2026-12-11':'Fri',
+  '2026-12-14':'Mon','2026-12-15':'Tue','2026-12-16':'Wed','2026-12-17':'Thu','2026-12-18':'Fri',
+  '2026-12-21':'Mon','2026-12-22':'Tue','2026-12-23':'Wed','2026-12-24':'Thu','2026-12-25':'Fri',
+  '2026-12-28':'Mon','2026-12-29':'Tue','2026-12-30':'Wed','2026-12-31':'Thu','2027-01-01':'Fri',
 };
 const WEEKDAY_BY_DATE = DAY_NAMES;
 const TT_KEY = { 'Mon':'mon','Tue':'tue','Wed':'wed','Thu':'thu','Fri':'fri' };
