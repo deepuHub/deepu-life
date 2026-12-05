@@ -131,6 +131,13 @@
   .stat-pill .num{font-family:'Playfair Display',serif; font-size:1.6rem; color:var(--plum); font-weight:700;}
   .stat-pill .lbl{font-family:'Poppins',sans-serif; font-size:.66rem; letter-spacing:.14em; text-transform:uppercase; color:var(--rose-deep); margin-top:2px;}
 
+  .sem-tabs{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:18px;}
+  .sem-tab{
+    border:1px solid var(--pearl-line); background:var(--cream); color:var(--plum);
+    border-radius:999px; padding:7px 16px; font-family:'Poppins',sans-serif; font-size:.74rem; cursor:pointer;
+  }
+  .sem-tab.active{background:var(--rose-deep); border-color:var(--rose-deep); color:#fff;}
+
   /* sign-in gate + error banner (reuses .hero .frame look) */
   .btn-signin{
     display:inline-flex; align-items:center; gap:10px; margin-top:22px;
@@ -303,8 +310,10 @@
       <p class="eyebrow" id="eyebrow">B.Ed · Semester</p>
       <h1>🌸 Congratulations, My Love! 🌸</h1>
       <p class="sub">You've blossomed with brilliance in every subject.</p>
+      <div class="sem-tabs" id="semTabs" role="tablist" aria-label="Choose semester"></div>
       <div class="stats">
         <div class="stat-pill"><div class="num" id="stat-sgpa">—</div><div class="lbl">SGPA</div></div>
+        <div class="stat-pill"><div class="num" id="stat-cgpa">—</div><div class="lbl">CGPA</div></div>
         <div class="stat-pill"><div class="num" id="stat-gp">—</div><div class="lbl">Credit Points</div></div>
         <div class="stat-pill"><div class="num" id="stat-credits">—</div><div class="lbl">Credits</div></div>
         <div class="stat-pill"><div class="num" id="stat-result">—</div><div class="lbl">Result</div></div>
@@ -416,12 +425,32 @@ async function loadData() {
 
 function semestersSorted() { return [...DB.meta].sort((a, b) => Number(a.Semester) - Number(b.Semester)); }
 function latestSemester() { const s = semestersSorted(); return s.length ? s[s.length - 1] : null; }
+let selectedSemID = null;
+function currentSemester() {
+  return DB.meta.find(m => m.SemesterID === selectedSemID) || latestSemester();
+}
+function renderTabs() {
+  const box = document.getElementById('semTabs');
+  box.innerHTML = '';
+  const sems = semestersSorted();
+  if (sems.length < 2) return;
+  const cur = currentSemester();
+  sems.forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'sem-tab' + (cur && s.SemesterID === cur.SemesterID ? ' active' : '');
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', cur && s.SemesterID === cur.SemesterID ? 'true' : 'false');
+    b.textContent = `Semester ${s.Semester}`;
+    b.addEventListener('click', () => { selectedSemID = s.SemesterID; render(); });
+    box.appendChild(b);
+  });
+}
 
 /* ══════════════════════════════════════════════════════════
    RENDER
 ══════════════════════════════════════════════════════════ */
 function render() {
-  const sections = [renderHero, renderGarden, renderDial, renderTimeline];
+  const sections = [renderTabs, renderHero, renderGarden, renderDial, renderTimeline];
   const errors = [];
   sections.forEach(fn => {
     try { fn(); }
@@ -439,13 +468,14 @@ function render() {
 function coursesFor(semesterID) { return DB.courses.filter(c => c.SemesterID === semesterID); }
 
 function renderHero() {
-  const latest = latestSemester();
+  const latest = currentSemester();
   if (!latest) return;
   const courses = coursesFor(latest.SemesterID);
   const totalCredits = courses.reduce((sum, c) => sum + Number(c.Credits || 0), 0);
   const totalGP = courses.reduce((sum, c) => sum + Number(c.CreditPoints || 0), 0);
   document.getElementById('eyebrow').textContent = `${latest.Program || 'B.Ed'} · Semester ${latest.Semester}`;
   document.getElementById('stat-sgpa').textContent = latest.SGPA || '—';
+  document.getElementById('stat-cgpa').textContent = latest.CGPA || '—';
   document.getElementById('stat-gp').textContent = totalGP;
   document.getElementById('stat-credits').textContent = totalCredits;
   document.getElementById('stat-result').textContent = (latest.Result || '').toUpperCase();
@@ -456,7 +486,7 @@ const letterClass = l => l === 'O' ? 'grade-O' : (l === 'A+' ? 'grade-Aplus' : '
 function renderGarden() {
   const grid = document.getElementById('gardenGrid');
   grid.innerHTML = '';
-  const latest = latestSemester();
+  const latest = currentSemester();
   if (!latest) return;
 
   const subjects = coursesFor(latest.SemesterID).map(c => ({
@@ -528,7 +558,7 @@ function renderGarden() {
 }
 
 function renderDial() {
-  const latest = latestSemester();
+  const latest = currentSemester();
   if (!latest) return;
   const sgpa = Number(latest.SGPA) || 0;
   const courses = coursesFor(latest.SemesterID);
@@ -552,7 +582,7 @@ function renderTimeline() {
     item.innerHTML = row ? `
       <div class="tl-pearl done">${row.SGPA}</div>
       <div class="tl-label">Semester ${i}</div>
-      <div class="tl-sub">SGPA earned</div>` : `
+      <div class="tl-sub">SGPA earned${row.CGPA ? ` · CGPA ${row.CGPA}` : ''}</div>` : `
       <div class="tl-pearl pending">${i}</div>
       <div class="tl-label">Semester ${i}</div>
       <div class="tl-sub">Upcoming</div>`;
