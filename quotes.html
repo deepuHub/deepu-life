@@ -52,6 +52,7 @@
     .daily-quote { font-family: var(--font-display); font-size: clamp(1.05rem, 2.5vw, 1.3rem); line-height: 1.75; color: var(--text); font-style: italic; font-weight: 300; margin-bottom: 1.25rem; min-height: 2rem; }
     #tw-text::after { content: '|'; animation: blink 0.9s step-end infinite; color: var(--accent-bright); margin-left: 1px; }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    .daily-translation { font-family: var(--font-display); font-size: 1rem; line-height: 1.7; color: var(--text-muted); font-style: italic; font-weight: 300; margin: -0.5rem 0 1.25rem; }
     .daily-author { font-size: 0.82rem; color: var(--text-muted); }
     .deepu-badge { display: inline-block; font-size: 0.68rem; font-weight: 500; background: rgba(93,171,118,0.12); color: var(--deepu); border: 1px solid rgba(93,171,118,0.25); padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
     .daily-actions { display: flex; gap: 8px; margin-top: 1.25rem; flex-wrap: wrap; }
@@ -79,6 +80,7 @@
     .qcard:hover { background: var(--surface2); }
     .qcard.is-deepu { border-left: 2px solid var(--accent); }
     .qcard-text { font-family: var(--font-display); font-size: 1rem; line-height: 1.8; color: var(--text); font-style: italic; font-weight: 300; margin-bottom: 0.75rem; }
+    .qcard-translation { font-family: var(--font-display); font-size: 0.92rem; line-height: 1.7; color: var(--text-muted); font-style: italic; font-weight: 300; margin: -0.35rem 0 0.75rem; }
     .qcard-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     .qcard-author { font-size: 0.78rem; color: var(--text-muted); }
     .qcard-tags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -127,6 +129,7 @@
       <span id="today-date"></span>
     </div>
     <p class="daily-quote"><span id="tw-text"></span></p>
+    <p class="daily-translation" id="daily-translation" style="display:none;"></p>
     <p class="daily-author" id="daily-author"></p>
     <div class="daily-actions">
       <button class="btn" id="copy-btn" onclick="copyDailyQuote()">
@@ -214,6 +217,7 @@ async function loadQuotes() {
       author:   header.indexOf('author'),
       category: header.indexOf('category'),
       tags:     header.indexOf('tags'),
+      translation: header.indexOf('translation'),
     };
 
     ALL_QUOTES = rows.slice(1)
@@ -225,6 +229,7 @@ async function loadQuotes() {
         category: r[idx.category] ? r[idx.category].trim() : '',
         tags:     r[idx.tags]     ? r[idx.tags].split(/[,;|]/).map(t => t.trim().toLowerCase()).filter(Boolean) : [],
         deepu:    (r[idx.author] || '').toLowerCase().trim() === 'deepu',
+        translation: idx.translation >= 0 && r[idx.translation] ? r[idx.translation].trim() : '',
       }));
 
     document.getElementById('loading').style.display = 'none';
@@ -285,6 +290,13 @@ function initDaily() {
 function setDailyAuthor(q) {
   const badge = q.deepu ? '<span class="deepu-badge">by Deepu</span>' : '';
   document.getElementById('daily-author').innerHTML = `— ${q.author}${badge}`;
+  const tr = document.getElementById('daily-translation');
+  tr.textContent = q.translation ? `"${q.translation}"` : '';
+  tr.style.display = q.translation ? 'block' : 'none';
+}
+
+function quoteShareText(q) {
+  return `"${q.text}"` + (q.translation ? `\n"${q.translation}"` : '') + ` — ${q.author}`;
 }
 
 let twTimer = null;
@@ -300,7 +312,7 @@ function typewrite(text, el, speed) {
 
 function copyDailyQuote() {
   if (!currentDailyQuote) return;
-  const text = `"${currentDailyQuote.text}" — ${currentDailyQuote.author}`;
+  const text = quoteShareText(currentDailyQuote);
   if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(() => {
       const btn = document.getElementById('copy-btn');
@@ -313,7 +325,7 @@ function copyDailyQuote() {
 
 function shareQuote() {
   if (!currentDailyQuote) return;
-  const text = `"${currentDailyQuote.text}" — ${currentDailyQuote.author}`;
+  const text = quoteShareText(currentDailyQuote);
   if (navigator.share) {
     navigator.share({ title: 'A quote from deepu-life', text });
   } else {
@@ -382,6 +394,7 @@ function renderCards(f) {
     return `
       <div class="qcard${q.deepu ? ' is-deepu' : ''}">
         <p class="qcard-text">"${q.text}"</p>
+        ${q.translation ? `<p class="qcard-translation">"${q.translation}"</p>` : ''}
         <div class="qcard-footer">
           <span class="qcard-author">— ${q.author}</span>
           <div class="qcard-tags">${deepuBadge}${catTag}${tagPills}</div>
