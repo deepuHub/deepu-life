@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team Journey</title>
+<meta name="claude:search" content="A Telegram mini app for a cooperative step challenge, where a group of friends add their daily steps, runs and rides to one shared road trip. It shows a route map with a marker for where the team is, a ring made of each person's share, a team streak and postcards unlocked at each town. Like a team distance challenge or virtual journey tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:light;--_bg:#f1f1f4;--_card:#ffffff;--_ink:#000000;--_hint:#6d7277;--_acc:#2481cc;--_acc-ink:#ffffff;--_link:#2481cc;--soft:#eaf3fb;--line:#e3e3e8;--road:#c9d3dc;--land:#eef5fb;--sea:#d7eaf7;--warm-soft:#fdf0e4;--warm-ink:#9a4a05;--ok:#2ea44f;--warm:#e8770e;--bg:var(--tg-theme-secondary-bg-color,var(--_bg));--card:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,var(--_card)));--ink:var(--tg-theme-text-color,var(--_ink));--hint:var(--tg-theme-hint-color,var(--_hint));--acc:var(--tg-theme-button-color,var(--_acc));--acc-ink:var(--tg-theme-button-text-color,var(--_acc-ink));--link:var(--tg-theme-link-color,var(--_link))}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--_bg:#181818;--_card:#212121;--_ink:#ffffff;--_hint:#aaaaaa;--_acc:#6ab2f2;--_acc-ink:#0b1a2a;--_link:#6ab2f2;--soft:#253445;--line:#2f2f2f;--road:#3a3f46;--land:#1d2630;--sea:#203648;--warm-soft:#3a2a1b;--warm-ink:#f2b27a;--ok:#3fbf6a}}
+:root[data-theme=dark]{color-scheme:dark;--_bg:#181818;--_card:#212121;--_ink:#ffffff;--_hint:#aaaaaa;--_acc:#6ab2f2;--_acc-ink:#0b1a2a;--_link:#6ab2f2;--soft:#253445;--line:#2f2f2f;--road:#3a3f46;--land:#1d2630;--sea:#203648;--warm-soft:#3a2a1b;--warm-ink:#f2b27a;--ok:#3fbf6a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:14px 16px 96px;display:flex;flex-direction:column;gap:12px}
+h1{margin:2px 0 0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+h2{margin:0;font-size:15px;font-weight:700}
+.card{background:var(--card);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hint{color:var(--hint);font-size:13px}
+.eyebrow{color:var(--hint);font-size:12px;font-weight:600}
+.big{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.big small{font-size:16px;font-weight:600;color:var(--hint)}
+.badge{background:var(--warm-soft);color:var(--warm-ink);font-size:13px;font-weight:600;padding:7px 10px;border-radius:10px;white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;background:var(--soft);color:var(--link)}
+.btn.main{background:var(--acc);color:var(--acc-ink);min-height:50px;font-size:16px;width:100%}
+.chips{display:flex;gap:8px}
+.chip{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;font-weight:500}
+.chip[aria-pressed=true]{border-color:var(--acc);background:var(--soft);color:var(--link);font-weight:700}
+#map{width:100%;height:auto;display:block;border-radius:12px}
+.ringwrap{display:flex;gap:14px;align-items:center}
+.ring{position:relative;width:128px;height:128px;flex:none}
+.ring svg{width:128px;height:128px;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .c b{font-size:24px;font-weight:800;line-height:1}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;flex:1;font-size:13px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.days{display:flex;justify-content:space-between;gap:4px}
+.day{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--line);color:var(--hint)}
+.day.on{background:var(--ok);color:#fff}
+.day.today{background:none;border:2px dashed var(--acc);color:var(--link)}
+.people{display:flex;justify-content:space-between;gap:4px}
+.p{display:flex;flex-direction:column;align-items:center;gap:4px;width:48px;font-size:11px;text-align:center}
+.av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+.av.done{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ok)}
+.av.idle{background:var(--line)!important;color:var(--hint)}
+.cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px}
+.pc{flex:none;width:150px;scroll-snap-align:start;border:0;border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;background:var(--soft);min-height:110px}
+.pc.locked{background:var(--line);color:var(--hint)}
+.pc b{font-size:15px}
+.feed{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;gap:10px;align-items:center}
+.item .av{width:32px;height:32px;font-size:13px}
+.item div{flex:1;font-size:13px}
+.cheer{border:0;background:none;color:var(--link);font-weight:600;font-size:13px;min-height:44px;min-width:44px}
+.src{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.src:last-child{border:0}
+.src .ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--soft);flex:none}
+.src div{flex:1}
+.src .btn{flex:none}
+.steps{margin:0 0 12px;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.linkbox{font:12px ui-monospace,Menlo,monospace;word-break:break-all;user-select:all;-webkit-user-select:all;background:var(--soft);border-radius:10px;padding:10px;margin-bottom:10px}
+.soon{font-size:12px;font-weight:600;color:var(--hint);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+label{font-size:13px;color:var(--hint)}
+input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;padding:0 14px;font:700 24px Inter,system-ui,sans-serif;background:var(--card);color:var(--ink)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(14px + env(safe-area-inset-bottom))}
+.bar div{max-width:528px;margin:0 auto;display:flex;gap:10px}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet .card{width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600;z-index:6}
+.sample{font-size:12px;color:var(--hint);text-align:center}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){#marker{transition:transform .6s ease}}
+</style>
+</head>
+<body>
+<main id="home">
+<div class="row" style="align-items:flex-end">
+<div><div class="eyebrow" id="season">Friends Road Trip</div><h1 id="title">Pune to Goa</h1></div>
+<div class="hint" style="text-align:right" id="dayinfo"></div>
+</div>
+
+<section class="card" aria-labelledby="mapT">
+<h2 id="mapT" hidden>Route</h2>
+<svg id="map" viewBox="0 0 360 200" role="img" aria-label="Route map">
+<rect width="360" height="200" rx="12" fill="var(--land)"/>
+<path d="M300 200C310 150 340 120 360 110V200Z" fill="var(--sea)"/>
+<path id="route" d="M24 176Q62 178 100 150T205 128T285 70T336 28" fill="none" stroke="var(--road)" stroke-width="10" stroke-linecap="round"/>
+<path id="done" d="M24 176Q62 178 100 150T205 128T285 70T336 28" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+<path d="M24 176Q62 178 100 150T205 128T285 70T336 28" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 6" opacity=".7"/>
+<g id="stops"></g>
+<g id="marker"><circle r="16" fill="var(--warm)" opacity=".2"/><circle r="11" fill="var(--warm)" stroke="#fff" stroke-width="3"/></g>
+</svg>
+<div class="row" style="align-items:flex-end">
+<div><div class="big" id="kms"></div><div class="hint" id="pct"></div></div>
+<div class="badge" id="next"></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="ringT">
+<div class="row"><h2 id="ringT">Everyone's share</h2><span class="hint" id="avg"></span></div>
+<div class="ringwrap">
+<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true" id="ring"></svg><div class="c"><b id="ringPct"></b><span class="hint">of the road</span></div></div>
+<div class="legend" id="legend"></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="streakT">
+<div class="row"><h2 id="streakT">Team streak</h2><span class="hint" id="streakN"></span></div>
+<div class="days" id="days"></div>
+<div class="hint" id="streakMsg" style="color:var(--ink)"></div>
+</section>
+
+<section class="card" aria-labelledby="todayT">
+<div class="row"><h2 id="todayT">Today</h2><span class="hint" id="todaySum"></span></div>
+<div class="people" id="people"></div>
+<button class="btn" id="nudge">Nudge the group</button>
+</section>
+
+<section class="card" aria-labelledby="pcT">
+<h2 id="pcT">Postcards</h2>
+<div class="cards" id="postcards"></div>
+</section>
+
+<section class="card" aria-labelledby="feedT">
+<h2 id="feedT">Team feed</h2>
+<div class="feed" id="feed"></div>
+</section>
+<p class="sample" id="demoNote">Sample team and numbers. Your own team shows once it's connected.</p>
+</main>
+
+<main id="add" hidden>
+<div><div class="eyebrow">Add to the team</div><h1>Your km today</h1></div>
+<section class="card" aria-labelledby="manT">
+<h2 id="manT">Type it in</h2>
+<div class="chips" id="when"><button class="chip" data-v="0" aria-pressed="true">Today</button><button class="chip" data-v="1" aria-pressed="false">Yesterday</button></div>
+<div class="chips" id="kind"><button class="chip" data-v="steps" aria-pressed="true">Steps</button><button class="chip" data-v="run" aria-pressed="false">Run km</button><button class="chip" data-v="ride" aria-pressed="false">Ride km</button></div>
+<label for="amt" id="amtL">Steps</label>
+<input id="amt" inputmode="decimal" autocomplete="off" placeholder="0">
+<div id="conv" style="font-size:14px"></div>
+</section>
+<section class="card" aria-labelledby="syncT">
+<h2 id="syncT">Auto sync</h2>
+<div class="hint">iPhone steps can add themselves each time you open Telegram. Android doesn't allow that yet, so type your steps in above. If you sync, don't type the same steps too.</div>
+<div>
+<div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6385a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></div><div><b>Apple Health</b><div class="hint">iPhone or Apple Watch, through a Shortcut</div></div><button class="btn" id="syncBtn">Set up</button></div>
+<div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><div><b>Android</b><div class="hint">Type your steps above, once a day is enough</div></div><span class="soon">Type in</span></div>
+</div>
+</section>
+</main>
+
+<div class="bar" id="bar" hidden><div><button class="btn" id="back" hidden>Back</button><button class="btn main" id="mainBtn">Add today's steps</button></div></div>
+<div class="sheet" id="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shT"><h2 id="shT" style="font-size:20px"></h2><div id="shB" style="font-size:15px"></div><button class="btn main" id="shX">Close</button></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const CONFIG = { apiUrl: 'https://svxomwnlonkatmslimxy.supabase.co/functions/v1/team-api' }; // set to the team-api function URL to use real data; empty = sample data
+
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTg = !!(tg && tg.initData);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS = ['#5fa8e8','#e57b9e','#7bc67e','#b48ae0','#f2b94b','#4fc6c0','#ef8a5a','#8a9cf0'];
+const STEP_KM = 0.00075, RIDE_FACTOR = 1/3;
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const fmt = n => (Math.round(n*10)/10).toLocaleString('en-IN', {maximumFractionDigits: 1});
+
+// ---------- sample data (used when CONFIG.apiUrl is empty) ----------
+function sampleState() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const start = addDays(today, -11);
+  const members = [
+    {id:'s', name:'You (S)', initial:'S'}, {id:'d', name:'D', initial:'D'}, {id:'r', name:'R', initial:'R'},
+    {id:'m', name:'M', initial:'M'}, {id:'k', name:'K', initial:'K'}, {id:'a', name:'A', initial:'A'}
+  ].map((m,i) => ({...m, color: COLORS[i]}));
+  const avg = {s:5.6, d:4.7, r:5.4, m:3.7, k:3.5, a:3.0};
+  const entries = [];
+  for (let day = 0; day < 11; day++) {
+    for (const m of members) {
+      if (m.id === 'k' && day === 2) continue;
+      const wobble = 0.65 + 0.7 * Math.abs(Math.sin((day+1) * (m.initial.charCodeAt(0) % 7 + 1)));
+      entries.push({member:m.id, date: ymd(addDays(start, day)), km: Math.round(avg[m.id]*wobble*10)/10, source: day % 3 ? 'Google Fit' : 'typed in', at: addDays(start, day).getTime() + 19*3600e3});
+    }
+  }
+  const nowish = Date.now();
+  [['r',7.8,'Google Fit',-50],['d',5.4,'Apple Health',-130],['m',5.3,'typed in',-200],['a',4.1,'Strava',-260]]
+    .forEach(([m,km,src,mins]) => entries.push({member:m, date: ymd(today), km, source: src, at: nowish + mins*60e3}));
+  return {
+    me: 's',
+    team: {name:'Pune to Goa', season:'Friends Road Trip, season 2', start: ymd(start), days: 30},
+    route: {total: 470, stops: [
+      {name:'Pune', km:0, ly:20, fact:'The start line. Everyone set off from here together.'},
+      {name:'Satara', km:110, ly:20, fact:'Kaas Plateau near Satara turns purple and pink with wildflowers after the monsoon.'},
+      {name:'Kolhapur', km:230, ly:22, fact:'Home of the Kolhapuri chappal and the fiery tambda rassa curry.'},
+      {name:'Belagavi', km:330, ly:-14, fact:'Known for kunda, a slow-cooked milk sweet.'},
+      {name:'Goa', km:470, ly:26, fact:'Journey done. Beach day for the whole team.'}
+    ]},
+    members, entries, cheers: {}
+  };
+}
+
+// ---------- data layer ----------
+const LS = 'tj-sample-v1';
+async function load() {
+  if (CONFIG.apiUrl) {
+    const r = await fetch(CONFIG.apiUrl + '/state', {headers: {'X-Telegram-Init-Data': inTg ? tg.initData : ''}});
+    if (!r.ok) throw new Error('Could not load your team (' + r.status + ')');
+    return await r.json();
+  }
+  const s = sampleState();
+  try { const extra = JSON.parse(localStorage.getItem(LS) || '[]'); s.entries.push(...extra); } catch (e) {}
+  return s;
+}
+async function saveEntry(e) {
+  if (CONFIG.apiUrl) {
+    const r = await fetch(CONFIG.apiUrl + '/entry', {method:'POST', headers:{'Content-Type':'application/json','X-Telegram-Init-Data': inTg ? tg.initData : ''}, body: JSON.stringify(e)});
+    if (!r.ok) throw new Error('Could not save (' + r.status + ')');
+    return;
+  }
+  try { const extra = JSON.parse(localStorage.getItem(LS) || '[]'); extra.push(e); localStorage.setItem(LS, JSON.stringify(extra)); } catch (er) {}
+}
+async function sendCheer(key) {
+  if (CONFIG.apiUrl) { fetch(CONFIG.apiUrl + '/cheer', {method:'POST', headers:{'Content-Type':'application/json','X-Telegram-Init-Data': inTg ? tg.initData : ''}, body: JSON.stringify({key})}).catch(() => {}); }
+}
+
+// ---------- maths ----------
+function compute(s) {
+  const total = s.entries.reduce((a,e) => a + e.km, 0);
+  const done = Math.min(total, s.route.total);
+  const per = {}; s.members.forEach(m => per[m.id] = 0); s.entries.forEach(e => per[e.member] = (per[e.member]||0) + e.km);
+  const today = ymd(new Date());
+  const todayPer = {}; s.entries.filter(e => e.date === today).forEach(e => todayPer[e.member] = (todayPer[e.member]||0) + e.km);
+  const startD = new Date(s.team.start + 'T00:00:00');
+  const dayNo = Math.floor((new Date().setHours(0,0,0,0) - startD) / 864e5) + 1;
+  const moved = d => new Set(s.entries.filter(e => e.date === d && e.km > 0).map(e => e.member)).size === s.members.length;
+  let streak = 0; for (let i = 1; i < 60; i++) { const d = ymd(addDays(new Date(), -i)); if (d < s.team.start || !moved(d)) break; streak++; }
+  const todayAll = moved(today); if (todayAll) streak++;
+  const next = s.route.stops.find(st => st.km > done);
+  return {total, done, per, todayPer, dayNo, streak, todayAll, next, today};
+}
+
+// ---------- render ----------
+let S, C, view = 'home';
+const routeEl = $('route');
+function pointAt(frac) { const L = routeEl.getTotalLength(); return routeEl.getPointAtLength(Math.max(0, Math.min(1, frac)) * L); }
+
+function render() {
+  C = compute(S);
+  const R = S.route.total;
+  $('season').textContent = S.team.season;
+  $('title').textContent = S.team.name;
+  $('dayinfo').innerHTML = `Day ${Math.max(1, Math.min(C.dayNo, S.team.days))} of ${S.team.days}<br>${S.members.length} walkers`;
+  $('kms').innerHTML = `${esc(fmt(C.done))} <small>of ${esc(R)} km</small>`;
+  $('pct').textContent = `${Math.round(C.done / R * 100)}% done, together`;
+  $('next').textContent = C.next ? `${C.next.name} in ${fmt(C.next.km - C.done)} km` : 'We made it';
+  $('done').setAttribute('stroke-dasharray', `${C.done / R * 100} 100`);
+  $('map').setAttribute('aria-label', `Route map: the team has covered ${fmt(C.done)} of ${R} km` + (C.next ? `, next stop ${C.next.name}` : ''));
+  $('stops').innerHTML = S.route.stops.map(st => {
+    const p = pointAt(st.km / R), reached = C.done >= st.km, last = st.km === R;
+    const dot = last ? `<circle cx="${p.x}" cy="${p.y}" r="9" fill="var(--warm)"/>` : `<circle cx="${p.x}" cy="${p.y}" r="7" fill="#fff" stroke="${reached ? 'var(--acc)' : '#8a96a3'}" stroke-width="3"/>`;
+    return dot + `<text x="${p.x}" y="${p.y + st.ly}" font-size="11" font-weight="${last ? 700 : 500}" fill="var(--ink)" text-anchor="middle">${esc(st.name)}</text>`;
+  }).join('');
+  const mp = pointAt(C.done / R);
+  $('marker').setAttribute('transform', `translate(${mp.x} ${mp.y})`);
+
+  // ring
+  let off = 0, ring = `<circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"/>`;
+  S.members.forEach(m => { const len = (C.per[m.id] || 0) / R * 100; if (len > 0.3) ring += `<circle cx="60" cy="60" r="50" fill="none" stroke="${m.color}" stroke-width="14" pathLength="100" stroke-dasharray="${Math.max(0, len - 0.6)} 100" stroke-dashoffset="${-off}"/>`; off += len; });
+  $('ring').innerHTML = ring;
+  $('ringPct').textContent = Math.round(C.done / R * 100) + '%';
+  $('legend').innerHTML = S.members.map(m => `<span><i class="dot" style="background:${m.color}"></i>${esc(m.initial)} <span class="hint">${esc(fmt(C.per[m.id] || 0))} km</span></span>`).join('');
+  $('avg').textContent = `${fmt(C.total / Math.max(1, C.dayNo))} km a day`;
+
+  // streak
+  const labels = ['S','M','T','W','T','F','S'];
+  let days = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(new Date(), -i), key = ymd(d);
+    const all = new Set(S.entries.filter(e => e.date === key && e.km > 0).map(e => e.member)).size === S.members.length;
+    const cls = i === 0 && !all ? 'day today' : all ? 'day on' : 'day';
+    days += `<span class="${cls}" title="${key}">${labels[d.getDay()]}</span>`;
+  }
+  $('days').innerHTML = days;
+  $('streakN').textContent = `${C.streak} ${C.streak === 1 ? 'day' : 'days'}`;
+  const movedToday = Object.keys(C.todayPer).length, left = S.members.length - movedToday;
+  $('streakMsg').textContent = C.todayAll ? 'Everyone moved today. Streak safe.' : `${movedToday} of ${S.members.length} have moved today. ${left} more ${left === 1 ? 'keeps' : 'keep'} the streak alive.`;
+
+  // today
+  $('todaySum').textContent = `Team ${fmt(Object.values(C.todayPer).reduce((a,b)=>a+b,0))} km, ${movedToday} of ${S.members.length} moved`;
+  $('people').innerHTML = S.members.map(m => { const km = C.todayPer[m.id]; return `<div class="p"><div class="av ${km ? 'done' : 'idle'}" style="background:${m.color}">${esc(m.initial)}</div><span class="${km ? '' : 'hint'}">${km ? esc(fmt(km)) + ' km' : 'not yet'}</span></div>`; }).join('');
+  const idle = S.members.filter(m => !C.todayPer[m.id]);
+  $('nudge').hidden = !idle.length;
+  $('nudge').textContent = idle.length ? `Nudge ${idle.map(m => m.initial).join(' and ')} in the group` : '';
+
+  // postcards
+  $('postcards').innerHTML = S.route.stops.slice(1).map((st, i) => {
+    const open = C.done >= st.km;
+    return `<button class="pc ${open ? '' : 'locked'}" data-i="${i + 1}"><span class="eyebrow">${open ? 'Unlocked' : esc(fmt(st.km - C.done)) + ' km to go'}</span><b>${esc(st.name)}</b><span style="font-size:12px">${open ? 'Tap to open' : 'Locked'}</span></button>`;
+  }).join('');
+
+  // feed
+  const ev = [...S.entries].sort((a,b) => b.at - a.at).slice(0, 5).map(e => {
+    const m = S.members.find(x => x.id === e.member) || {initial:'?', color:'#999', name:'?'};
+    const key = e.id != null ? String(e.id) : e.member + e.at, n = S.cheers[key] || 0;
+    return `<div class="item"><div class="av" style="background:${m.color}">${esc(m.initial)}</div><div><b>${esc(m.initial)} added ${esc(fmt(e.km))} km</b> · ${esc(e.source)}<br><span class="hint">${esc(when(e.at))}${n ? ' · ' + n + ' cheer' + (n > 1 ? 's' : '') : ''}</span></div><button class="cheer" data-k="${esc(key)}" aria-label="Cheer ${esc(m.initial)}">Cheer</button></div>`;
+  });
+  $('feed').innerHTML = ev.join('') || '<div class="hint">No steps yet. Be the first.</div>';
+  $('demoNote').hidden = !!CONFIG.apiUrl;
+}
+function when(t) { const m = Math.round((Date.now() - t) / 60e3); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 24) return h + ' h ago'; return Math.round(h / 24) + ' days ago'; }
+
+// ---------- add screen ----------
+let when0 = 0, kind = 'steps';
+function addKm() {
+  const v = parseFloat(String($('amt').value).replace(/,/g, '')) || 0;
+  return kind === 'steps' ? v * STEP_KM : kind === 'ride' ? v * RIDE_FACTOR : v;
+}
+function renderAdd() {
+  $('amtL').textContent = kind === 'steps' ? 'Steps' : kind === 'run' ? 'Run or walk, in km' : 'Ride, in km';
+  const km = addKm();
+  $('conv').innerHTML = km > 0 ? `That's about <b>${esc(fmt(km))} km</b> for the team.` + (kind === 'ride' ? ' Rides count at one third.' : '') : (kind === 'ride' ? 'Rides count at one third, so a 30 km ride adds 10 km.' : 'Your km join everyone else\'s on the road.');
+  setMain(km > 0 ? `Add ${fmt(km)} km to the team` : 'Add to the team', km > 0);
+}
+document.querySelectorAll('#when .chip, #kind .chip').forEach(b => b.addEventListener('click', () => {
+  const grp = b.parentElement; grp.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (grp.id === 'when') when0 = +b.dataset.v; else kind = b.dataset.v;
+  haptic('selection'); renderAdd();
+}));
+$('amt').addEventListener('input', renderAdd);
+
+async function submit() {
+  const km = Math.round(addKm() * 10) / 10;
+  if (!(km > 0)) return;
+  if (km > 80) { toast('That looks like a lot. Check the number?'); return; }
+  const d = addDays(new Date(), -when0);
+  const before = compute(S).done;
+  const e = {member: S.me, date: ymd(d), km, source: 'typed in', at: Date.now()};
+  try { await saveEntry(e); } catch (er) { toast(er.message); return; }
+  if (CONFIG.apiUrl) { try { S = await load(); } catch (er) { S.entries.push(e); } } else S.entries.push(e);
+  $('amt').value = '';
+  haptic('success');
+  go('home');
+  const after = compute(S).done;
+  const passed = S.route.stops.find(st => st.km > before && st.km <= after);
+  if (passed) openCard(S.route.stops.indexOf(passed)); else toast(`${fmt(km)} km added. Thank you!`);
+}
+
+// ---------- navigation and Telegram buttons ----------
+let mainHandler = null;
+function setMain(text, active = true) {
+  if (inTg) {
+    tg.MainButton.setText(text);
+    active ? tg.MainButton.enable() : tg.MainButton.disable();
+    tg.MainButton.show();
+  } else {
+    $('mainBtn').textContent = text; $('mainBtn').disabled = !active; $('mainBtn').style.opacity = active ? 1 : .5;
+  }
+}
+function go(v) {
+  view = v;
+  $('home').hidden = v !== 'home'; $('add').hidden = v !== 'add';
+  window.scrollTo(0, 0);
+  if (inTg) { v === 'add' ? tg.BackButton.show() : tg.BackButton.hide(); }
+  else $('back').hidden = v !== 'add';
+  if (v === 'home') { render(); setMain("Add today's steps"); }
+  else { renderAdd(); setTimeout(() => $('amt').focus(), 50); }
+}
+function onMain() { view === 'home' ? go('add') : submit(); }
+function haptic(t) { try { if (!inTg) return; t === 'selection' ? tg.HapticFeedback.selectionChanged() : t === 'success' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred('light'); } catch (e) {} }
+let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2600); }
+
+function openCard(i) {
+  const st = S.route.stops[i], open = C.done >= st.km;
+  $('shT').textContent = open ? `Postcard from ${st.name}` : `${st.name} is ${fmt(st.km - C.done)} km away`;
+  $('shB').textContent = open ? st.fact : 'Keep walking together to unlock this postcard.';
+  $('sheet').hidden = false; $('shX').focus();
+}
+$('shX').addEventListener('click', () => $('sheet').hidden = true);
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').hidden = true; });
+$('postcards').addEventListener('click', e => { const b = e.target.closest('.pc'); if (b) openCard(+b.dataset.i); });
+$('feed').addEventListener('click', e => {
+  const b = e.target.closest('.cheer'); if (!b) return;
+  S.cheers[b.dataset.k] = (S.cheers[b.dataset.k] || 0) + 1; haptic('light'); sendCheer(b.dataset.k); render();
+});
+$('nudge').addEventListener('click', () => {
+  const idle = S.members.filter(m => !C.todayPer[m.id]).map(m => m.initial).join(' and ');
+  const text = `${idle}, the team is ${fmt(C.next ? C.next.km - C.done : 0)} km from ${C.next ? C.next.name : 'the finish'}. A short walk today keeps our streak going!`;
+  if (inTg) tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(text));
+  else { navigator.clipboard?.writeText(text).then(() => toast('Nudge copied. Paste it in the group.'), () => toast(text)); }
+});
+async function setupSync() {
+  if (!CONFIG.apiUrl) { toast('This works once your team is live.'); return; }
+  let r = null;
+  try { const res = await fetch(CONFIG.apiUrl + '/sync-link', {method:'POST', headers:{'X-Telegram-Init-Data': inTg ? tg.initData : ''}}); if (res.ok) r = await res.json(); } catch (e) {}
+  if (!r || !r.url) { toast("Couldn't make your link. Try again."); return; }
+  $('shT').textContent = 'Set up iPhone auto sync';
+  $('shB').innerHTML = `<ol class="steps">
+<li>${r.shortcutUrl ? '<a href="#" id="getSc">Get the Team Journey Shortcut</a> and add it.' : 'Get the Team Journey Shortcut from the organiser and add it.'}</li>
+<li>When it asks for your link, paste the one below. It's yours alone, so keep it to yourself.</li>
+<li>In Shortcuts, open Automation, tap +, pick App, choose Telegram, tick Is Opened, set Run Immediately, then pick the Team Journey Shortcut.</li>
+</ol><div class="linkbox" id="myLink">${esc(r.url)}</div><button class="btn" id="copyLink">Copy my link</button>
+<div class="hint" style="margin-top:8px">Tapping Set up again makes a new link, and the old one stops working.</div>`;
+  $('copyLink').onclick = () => navigator.clipboard?.writeText(r.url).then(() => toast('Link copied'), () => toast('Press and hold the link to copy it'));
+  if (r.shortcutUrl) $('getSc').onclick = (e) => { e.preventDefault(); inTg ? tg.openLink(r.shortcutUrl) : window.open(r.shortcutUrl, '_blank'); };
+  $('sheet').hidden = false;
+}
+$('syncBtn').addEventListener('click', setupSync);
+$('mainBtn').addEventListener('click', onMain);
+$('back').addEventListener('click', () => go('home'));
+
+// ---------- start ----------
+(async () => {
+  if (inTg) {
+    tg.ready(); tg.expand();
+    tg.MainButton.onClick(onMain);
+    tg.BackButton.onClick(() => go('home'));
+    document.documentElement.dataset.theme = tg.colorScheme;
+    tg.onEvent('themeChanged', () => { document.documentElement.dataset.theme = tg.colorScheme; if (view === 'home') render(); });
+  } else $('bar').hidden = false;
+  try { S = await load(); } catch (e) { $('home').innerHTML = `<div class="card"><h2>Couldn't load the team</h2><div class="hint">${esc(e.message)}</div></div>`; return; }
+  go('home');
+})();
+}
+</script>
+</body>
+</html>

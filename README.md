@@ -28,6 +28,7 @@
 | 🎙️ Carnatic (`carnatic-private.html`) | Carnatic vocal journey at Artium — badge medallions, lesson ladder, riyaaz log | Private — Google Sign-In |
 | 💡 Ideas (`ideas-private.html`) | Ideas and projects — date each one turned up, status, AI verdict on whether to chase it, impact × effort matrix | Private — Google Sign-In |
 | 🧳 Trips (`trips-private.html`) | Every group trip from its Splitwise export — spend per trip and by category, who fronts the money, who still owes whom; native charts can be written into the Sheet | Private — Google Sign-In |
+| 👣 Team Journey (`team-journey/`) | Telegram mini app for the friends' step challenge — everyone's km add up on one shared route; data and sign-in live in Supabase (`team-api` function), steps sync from iPhones through a Shortcut | Telegram only |
 | 🚇 Travel (`travel-private.html`) | Where I went — journeys as a metro-style network, a real map and a calendar, with a ticket per trip, distance, cities and nights away | Private — Google Sign-In |
 
 Private pages render nothing until Google authenticates the one account with access to that page's Sheet — enforced by Google, not by the page.
