@@ -400,7 +400,7 @@ function tagStyle(str) {
       add('div', 'ck-sub', 'Steps');
       const ol = add('ul', 'ck-list steps');
       recipe.steps.forEach((t, i) => { const li = document.createElement('li'); li.innerHTML = '<span class="n">' + (i + 1) + '</span><span></span>'; li.lastChild.textContent = t; if (recipe.approx[i]) { const a = document.createElement('span'); a.className = 'approx'; a.textContent = '~' + recipe.approx[i] + ' min'; li.appendChild(a); } ol.appendChild(li); });
-      add('p', 'ck-note', 'Words are as written in the recipe. Timers show only where a step gives a time.');
+      add('p', 'ck-note', 'Words are as written in the recipe.' + (recipe.approx.some(Boolean) ? ' Times with ~ are estimates, not part of the recipe.' : ' Timers show only where a step gives a time.'));
       back.disabled = true; next.textContent = 'Start cooking ›';
     } else if (idx <= n) {
       const text = recipe.steps[idx - 1];
