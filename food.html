@@ -64,6 +64,9 @@
     .ck-list.steps li .n{flex:none;color:var(--ac);font-weight:600;min-width:1.4rem}
     .ck-note{color:var(--muted);font-size:0.78rem;margin-top:1rem}
     .ck-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.4rem}
+    .approx{display:inline-block;white-space:nowrap;font-size:0.7rem;font-weight:600;padding:0 7px;margin-left:6px;border-radius:999px;background:var(--ac-dim);color:var(--ac);vertical-align:1px}
+    .ck-approx{font-size:0.8rem;color:var(--ac);margin:-0.3rem 0 0.8rem}
+    .ck-list .approx{margin-left:8px;flex:none}
     .ck-chip{font-family:'Epilogue',sans-serif;font-size:1rem;font-weight:600;padding:12px 20px;border-radius:999px;border:1px solid var(--ac);background:var(--ac-dim);color:var(--ac);cursor:pointer}
     .ck-timers{display:flex;flex-direction:column;gap:8px;padding:0 1.1rem;max-width:720px;width:100%;margin:0 auto}
     .ck-timer{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--ac);border-radius:8px;padding:8px 10px}
@@ -180,9 +183,9 @@
       <section class="fcard" data-tags="Non-Veg,Chicken" data-ingredients="2 Onions|chicken|curry leaves|ginger garlic paste|coriander leaves|dhaniya powder|pepper powder/ chilli powder|salt">
         <h2>Naresh Anna's akka Chicken fry recipe</h2>
         <div class="card-tags"></div>
-        <p class="verbatim"><span class="step">2 Onions 
+        <p class="verbatim"><span class="step" data-approx="5">2 Onions 
 Saute until pinkish colour then </span>
-<span class="step">Add chicken and curry leaves cook until water evaporates in the chicken.. </span><span class="step">after that add ginger garlic paste coriander leaves dhaniya powder and pepper powder/ chilli powder and salt</span></p>
+<span class="step" data-approx="15">Add chicken and curry leaves cook until water evaporates in the chicken.. </span><span class="step" data-approx="10">after that add ginger garlic paste coriander leaves dhaniya powder and pepper powder/ chilli powder and salt</span></p>
       </section>
 
       <section class="fcard" data-tags="Non-Veg,Chicken" data-ingredients="chicken|salt|chili powder(1 spoon )|2onions|One tomato|Green chilli&#39;s|Turmeric|Curry leaves|ginger|garlic|half onion|coriander leaves|Dhaniya powder|chili powder( depends on spice level)|water">
@@ -190,7 +193,7 @@ Saute until pinkish colour then </span>
         <div class="card-tags"></div>
         <p class="verbatim">Chicken curry 
 <span class="step">Marinate chicken with salt and chili powder(1 spoon )for 30min</span>
-<span class="step">Saute 
+<span class="step" data-approx="8">Saute 
 2onions
 One tomato 
 Green chilli's 
@@ -199,11 +202,11 @@ Curry leaves
 Salt </span>
 <span class="step">After this add marinated chicken 
 Mix everything and let it sit for 10min </span>
-<span class="step">Then add( ginger,garlic,half onion, coriander leaves
+<span class="step" data-approx="3">Then add( ginger,garlic,half onion, coriander leaves
 Dhaniya powder chili powder( depends on spice level) grind everything </span>
 <span class="step">Add that paste in the chicken saute for 5 minutes. </span>
-<span class="step">If you want more gravy add some water and pressure cook for 1  to 2 whistles </span>
-<span class="step">Id you are doing in  kadai cook accordingly until chicken gets cooked.</span></p>
+<span class="step" data-approx="8">If you want more gravy add some water and pressure cook for 1  to 2 whistles </span>
+<span class="step" data-approx="20">Id you are doing in  kadai cook accordingly until chicken gets cooked.</span></p>
       </section>
     </div>
   </div>
@@ -330,11 +333,19 @@ function tagStyle(str) {
   let recipe = null, idx = 0, wakeLock = null, audio = null, alarmLoop = null;
   const timers = []; let tick = null, tid = 0;
 
-  function stepsOf(card) {
+  function stepEls(card) {
     const lis = card.querySelectorAll(':scope > ol > li');
-    if (lis.length) return [...lis].map(li => li.textContent.trim());
-    return [...card.querySelectorAll('.verbatim .step')].map(s => s.textContent.split('\n').map(l => l.trim()).join('\n').trim());
+    return lis.length ? [...lis] : [...card.querySelectorAll('.verbatim .step')];
   }
+  function stepsOf(card) {
+    return stepEls(card).map(s => s.textContent.split('\n').map(l => l.trim()).join('\n').trim());
+  }
+  // data-approx="8" on a step = estimated minutes (not in the recipe text), shown as "~8 min".
+  const approxOf = card => stepEls(card).map(s => +s.dataset.approx || 0);
+  document.querySelectorAll('.step[data-approx]').forEach(s => {
+    const b = document.createElement('span'); b.className = 'approx'; b.title = 'Approximate time';
+    b.textContent = '~' + s.dataset.approx + ' min'; s.after(b);
+  });
   function timesIn(text) {
     const out = [], re = /(\d+)\s*(?:(?:–|-|to)\s*(\d+)\s*)?(min(?:ute)?s?|hrs?|hours?)(?![a-z])/gi;
     let m;
@@ -361,7 +372,7 @@ function tagStyle(str) {
 
   function open(card) {
     const ing = (card.dataset.ingredients || '').split('|').map(s => s.trim()).filter(Boolean);
-    recipe = { title: card.querySelector('h2').textContent.trim(), steps: stepsOf(card), ing };
+    recipe = { title: card.querySelector('h2').textContent.trim(), steps: stepsOf(card), approx: approxOf(card), ing };
     idx = 0;
     $('ck-title').textContent = recipe.title;
     ov.classList.add('open'); document.body.classList.add('cook-open');
@@ -388,7 +399,7 @@ function tagStyle(str) {
       }
       add('div', 'ck-sub', 'Steps');
       const ol = add('ul', 'ck-list steps');
-      recipe.steps.forEach((t, i) => { const li = document.createElement('li'); li.innerHTML = '<span class="n">' + (i + 1) + '</span><span></span>'; li.lastChild.textContent = t; ol.appendChild(li); });
+      recipe.steps.forEach((t, i) => { const li = document.createElement('li'); li.innerHTML = '<span class="n">' + (i + 1) + '</span><span></span>'; li.lastChild.textContent = t; if (recipe.approx[i]) { const a = document.createElement('span'); a.className = 'approx'; a.textContent = '~' + recipe.approx[i] + ' min'; li.appendChild(a); } ol.appendChild(li); });
       add('p', 'ck-note', 'Words are as written in the recipe. Timers show only where a step gives a time.');
       back.disabled = true; next.textContent = 'Start cooking ›';
     } else if (idx <= n) {
@@ -396,11 +407,15 @@ function tagStyle(str) {
       $('ck-count').textContent = 'Step ' + idx + ' of ' + n;
       $('ck-left').textContent = idx < n ? (n - idx) + ' to go' : 'Last step';
       add('div', 'ck-step-no', 'Step ' + idx);
+      const approx = recipe.approx[idx - 1];
+      if (approx) add('div', 'ck-approx', 'About ~' + approx + ' min (estimate)');
       add('div', 'ck-text', text);
-      const mins = timesIn(text);
+      // Recipe's own times first; an estimate only for a step whose text gives none.
+      const own = timesIn(text);
+      const mins = own.length ? own : approx ? [approx] : [];
       if (mins.length) {
         const row = add('div', 'ck-chips');
-        mins.forEach(m => { const b = document.createElement('button'); b.className = 'ck-chip'; b.type = 'button'; b.textContent = '⏱ Start ' + minLabel(m) + ' timer'; b.onclick = () => startTimer(m, idx, text); row.appendChild(b); });
+        mins.forEach(m => { const lbl = (own.length ? '' : '~') + minLabel(m); const b = document.createElement('button'); b.className = 'ck-chip'; b.type = 'button'; b.textContent = '⏱ Start ' + lbl + ' timer'; b.onclick = () => startTimer(m, idx, text, lbl); row.appendChild(b); });
       }
       back.disabled = false; next.textContent = idx < n ? 'Next ›' : 'Finish ✓';
     } else {
@@ -446,11 +461,11 @@ function tagStyle(str) {
   function unlockAudio() {
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
   }
-  function startTimer(mins, stepNo, text) {
+  function startTimer(mins, stepNo, text, lbl) {
     unlockAudio();
     const secs = location.hash === '#fasttimer' ? mins * 2 : mins * 60; // #fasttimer: quick test of the alarm
     timers.push({ id: ++tid, total: secs, end: Date.now() + secs * 1000, left: secs, paused: false, done: false,
-      label: minLabel(mins) + ' · Step ' + stepNo + ' · ' + recipe.title, why: 'Step ' + stepNo + ' of ' + recipe.title + '\n' + text });
+      label: (lbl || minLabel(mins)) + ' · Step ' + stepNo + ' · ' + recipe.title, why: 'Step ' + stepNo + ' of ' + recipe.title + '\n' + text });
     if (!tick) tick = setInterval(update, 250);
     renderTimers();
   }
