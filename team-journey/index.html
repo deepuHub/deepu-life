@@ -57,6 +57,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .item{display:flex;gap:10px;align-items:center}
 .item .av{width:32px;height:32px;font-size:13px;flex:none}
 .item div{flex:1;font-size:13px}
+.mem{display:flex;flex-direction:column;gap:10px}
+.mem .item div{min-width:0}
+.mem .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.mem .km{flex:none;text-align:right;font-size:13px}
 .cheer{border:0;background:none;color:var(--link);font-weight:600;font-size:13px;min-height:44px;min-width:44px}
 .src{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .src:last-child{border:0}
@@ -122,6 +126,11 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 <button class="btn" id="nudge">Nudge the group</button>
 </section>
 
+<section class="card" aria-labelledby="memT">
+<div class="row"><h2 id="memT">Members</h2><span class="hint" id="memN"></span></div>
+<div class="mem" id="members"></div>
+</section>
+
 <section class="card" aria-labelledby="pcT">
 <h2 id="pcT">Postcards</h2>
 <div class="cards" id="postcards"></div>
@@ -179,7 +188,7 @@ function sampleState() {
   const members = [
     {id:'s', name:'You (S)', initial:'S'}, {id:'d', name:'D', initial:'D'}, {id:'r', name:'R', initial:'R'},
     {id:'m', name:'M', initial:'M'}, {id:'k', name:'K', initial:'K'}, {id:'a', name:'A', initial:'A'}
-  ].map((m,i) => ({...m, color: COLORS[i]}));
+  ].map((m,i) => ({...m, color: COLORS[i], joined_at: addDays(start, 0).toISOString()}));
   const avg = {s:5.6, d:4.7, r:5.4, m:3.7, k:3.5, a:3.0};
   const entries = [];
   for (let day = 0; day < 11; day++) {
@@ -298,6 +307,13 @@ function render() {
   const idle = S.members.filter(m => !C.todayPer[m.id]);
   $('nudge').hidden = !idle.length;
   $('nudge').textContent = idle.length ? `Nudge ${idle.map(m => m.initial).join(' and ')} in the group` : '';
+
+  // members
+  $('memN').textContent = `${S.members.length} of ${S.team.max || 30}`;
+  $('members').innerHTML = S.members.map(m => {
+    const t = C.todayPer[m.id], j = m.joined_at ? new Date(m.joined_at).toLocaleDateString(undefined, {day:'numeric', month:'short'}) : '';
+    return `<div class="item"><div class="av" style="background:${m.color}">${esc(m.initial)}</div><div><b class="nm">${esc(m.name)}${m.id === S.me ? ' <span class="hint">(you)</span>' : ''}</b><span class="hint">${j ? 'Joined ' + esc(j) : ''}</span></div><div class="km"><b>${esc(fmt(C.per[m.id] || 0))} km</b><br><span class="hint">${t ? 'today ' + esc(fmt(t)) : 'not yet today'}</span></div></div>`;
+  }).join('');
 
   // postcards
   $('postcards').innerHTML = S.route.stops.slice(1).map((st, i) => {
