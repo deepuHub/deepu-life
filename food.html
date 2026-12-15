@@ -38,6 +38,52 @@
     .card-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:0.7rem}
     .fcard.is-hidden{display:none}
     .food-group.is-empty{display:none}
+
+    /* ═══ COOK MODE — one step at a time, timers from the recipe's own times ═══ */
+    .cook-btn{font-family:'Epilogue',sans-serif;display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;font-weight:600;padding:6px 14px;border-radius:999px;border:1px solid var(--ac);background:var(--ac-dim);color:var(--ac);cursor:pointer;margin:0 0 0.7rem;-webkit-tap-highlight-color:transparent}
+    .cook-btn:hover{filter:brightness(1.15)}
+    body.cook-open{overflow:hidden}
+    #cook{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--text);display:none;flex-direction:column;padding:env(safe-area-inset-top,0) var(--safe-r) 0 var(--safe-l);--ac:var(--grow);--ac-dim:var(--grow-dim)}
+    #cook.open{display:flex}
+    .ck-head{display:flex;align-items:center;gap:10px;padding:0.9rem 1.1rem 0.6rem}
+    .ck-title{flex:1;font-family:'Fraunces',serif;font-weight:700;font-size:1.05rem;color:var(--ac);line-height:1.25}
+    .ck-icon{width:40px;height:40px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:1.1rem;cursor:pointer;flex:none}
+    .ck-meta{display:flex;justify-content:space-between;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);padding:0 1.1rem 0.4rem}
+    .ck-bar{height:4px;background:var(--surface2);margin:0 1.1rem;border-radius:4px;overflow:hidden}
+    .ck-bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .25s}
+    .ck-body{flex:1;overflow-y:auto;padding:1.4rem 1.25rem 1rem;max-width:720px;width:100%;margin:0 auto}
+    .ck-step-no{font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--ac);margin-bottom:0.7rem}
+    .ck-text{white-space:pre-line;font-size:clamp(1.25rem,5.2vw,1.7rem);line-height:1.5;font-weight:400}
+    .ck-sub{font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin:1.2rem 0 0.5rem}
+    .ck-list{list-style:none;padding:0;margin:0}
+    .ck-list li{display:flex;gap:12px;align-items:flex-start;padding:0.6rem 0;border-bottom:1px solid var(--border);font-size:1rem;line-height:1.45;cursor:pointer;white-space:pre-line}
+    .ck-list li .ck-box{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--muted);margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;color:var(--bg)}
+    .ck-list li.got{color:var(--muted);text-decoration:line-through}
+    .ck-list li.got .ck-box{background:var(--ac);border-color:var(--ac)}
+    .ck-list.steps li{cursor:default}
+    .ck-list.steps li .n{flex:none;color:var(--ac);font-weight:600;min-width:1.4rem}
+    .ck-note{color:var(--muted);font-size:0.78rem;margin-top:1rem}
+    .ck-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.4rem}
+    .ck-chip{font-family:'Epilogue',sans-serif;font-size:1rem;font-weight:600;padding:12px 20px;border-radius:999px;border:1px solid var(--ac);background:var(--ac-dim);color:var(--ac);cursor:pointer}
+    .ck-timers{display:flex;flex-direction:column;gap:8px;padding:0 1.1rem;max-width:720px;width:100%;margin:0 auto}
+    .ck-timer{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--ac);border-radius:8px;padding:8px 10px}
+    .ck-timer.done{border-left-color:var(--read);animation:ckpulse 1s infinite}
+    .ck-timer .t{font-variant-numeric:tabular-nums;font-size:1.5rem;font-weight:600;min-width:5.2rem}
+    .ck-timer .l{flex:1;font-size:0.78rem;color:var(--muted);line-height:1.3}
+    .ck-timer button{font-family:'Epilogue',sans-serif;font-size:0.78rem;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer}
+    @keyframes ckpulse{50%{background:var(--read-dim)}}
+    .ck-foot{display:flex;gap:10px;padding:0.8rem 1.1rem calc(0.9rem + var(--safe-b));max-width:720px;width:100%;margin:0 auto}
+    .ck-foot button{flex:1;font-family:'Epilogue',sans-serif;font-size:1.05rem;font-weight:600;padding:16px;border-radius:12px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+    .ck-foot .ck-next{flex:2;background:var(--ac);border-color:var(--ac);color:var(--bg)}
+    .ck-foot button:disabled{opacity:0.35;cursor:default}
+    .ck-wake{font-size:0.68rem;color:var(--muted);text-align:center;padding-bottom:0.2rem}
+    #cook-float{position:fixed;right:16px;bottom:calc(16px + var(--safe-b));z-index:999;display:none;font-family:'Epilogue',sans-serif;font-size:0.9rem;font-weight:600;padding:12px 18px;border-radius:999px;border:1px solid var(--grow);background:var(--grow-dim);color:var(--grow);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+    #cook-alarm{position:fixed;inset:0;z-index:1100;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:1.5rem}
+    #cook-alarm.open{display:flex}
+    #cook-alarm .box{background:var(--surface);border:1px solid var(--read);border-radius:14px;padding:1.4rem;max-width:420px;width:100%;text-align:center}
+    #cook-alarm .big{font-family:'Fraunces',serif;font-size:1.6rem;font-weight:700;color:var(--read);margin-bottom:0.4rem}
+    #cook-alarm .why{font-size:0.9rem;color:var(--text);line-height:1.5;margin-bottom:1.1rem;white-space:pre-line}
+    #cook-alarm button{font-family:'Epilogue',sans-serif;font-size:1.05rem;font-weight:600;padding:14px 28px;border-radius:12px;border:none;background:var(--read);color:var(--bg);cursor:pointer}
   </style>
 </head>
 <body>
@@ -131,33 +177,33 @@
   <div class="food-group" data-group="chicken-at-home">
     <div class="sec-label">Chicken at home</div>
     <div class="food-grid">
-      <section class="fcard" data-tags="Non-Veg,Chicken">
+      <section class="fcard" data-tags="Non-Veg,Chicken" data-ingredients="2 Onions|chicken|curry leaves|ginger garlic paste|coriander leaves|dhaniya powder|pepper powder/ chilli powder|salt">
         <h2>Naresh Anna's akka Chicken fry recipe</h2>
         <div class="card-tags"></div>
-        <p class="verbatim">2 Onions 
-Saute until pinkish colour then 
-Add chicken and curry leaves cook until water evaporates in the chicken.. after that add ginger garlic paste coriander leaves dhaniya powder and pepper powder/ chilli powder and salt</p>
+        <p class="verbatim"><span class="step">2 Onions 
+Saute until pinkish colour then </span>
+<span class="step">Add chicken and curry leaves cook until water evaporates in the chicken.. </span><span class="step">after that add ginger garlic paste coriander leaves dhaniya powder and pepper powder/ chilli powder and salt</span></p>
       </section>
 
-      <section class="fcard" data-tags="Non-Veg,Chicken">
+      <section class="fcard" data-tags="Non-Veg,Chicken" data-ingredients="chicken|salt|chili powder(1 spoon )|2onions|One tomato|Green chilli&#39;s|Turmeric|Curry leaves|ginger|garlic|half onion|coriander leaves|Dhaniya powder|chili powder( depends on spice level)|water">
         <h2>Naresh anna's akka  Chicken curry</h2>
         <div class="card-tags"></div>
         <p class="verbatim">Chicken curry 
-Marinate chicken with salt and chili powder(1 spoon )for 30min
-Saute 
+<span class="step">Marinate chicken with salt and chili powder(1 spoon )for 30min</span>
+<span class="step">Saute 
 2onions
 One tomato 
 Green chilli's 
 Turmeric 
 Curry leaves 
-Salt 
-After this add marinated chicken 
-Mix everything and let it sit for 10min 
-Then add( ginger,garlic,half onion, coriander leaves
-Dhaniya powder chili powder( depends on spice level) grind everything 
-Add that paste in the chicken saute for 5 minutes. 
-If you want more gravy add some water and pressure cook for 1  to 2 whistles 
-Id you are doing in  kadai cook accordingly until chicken gets cooked.</p>
+Salt </span>
+<span class="step">After this add marinated chicken 
+Mix everything and let it sit for 10min </span>
+<span class="step">Then add( ginger,garlic,half onion, coriander leaves
+Dhaniya powder chili powder( depends on spice level) grind everything </span>
+<span class="step">Add that paste in the chicken saute for 5 minutes. </span>
+<span class="step">If you want more gravy add some water and pressure cook for 1  to 2 whistles </span>
+<span class="step">Id you are doing in  kadai cook accordingly until chicken gets cooked.</span></p>
       </section>
     </div>
   </div>
@@ -176,6 +222,27 @@ Id you are doing in  kadai cook accordingly until chicken gets cooked.</p>
 
   <div class="empty" id="no-results" style="display:none;padding:0 var(--pad) 2rem;color:var(--muted);font-size:0.85rem;">No recipes match this filter.</div>
 </main>
+
+<!-- ═══ COOK MODE ═══ -->
+<div id="cook" role="dialog" aria-modal="true" aria-label="Cooking mode">
+  <div class="ck-head">
+    <div class="ck-title" id="ck-title"></div>
+    <button class="ck-icon" id="ck-close" aria-label="Close cooking mode">✕</button>
+  </div>
+  <div class="ck-meta"><span id="ck-count"></span><span id="ck-left"></span></div>
+  <div class="ck-bar"><i id="ck-bar"></i></div>
+  <div class="ck-body" id="ck-body"></div>
+  <div class="ck-timers" id="ck-timers"></div>
+  <div class="ck-foot">
+    <button class="ck-back" id="ck-back">‹ Back</button>
+    <button class="ck-next" id="ck-next">Next ›</button>
+  </div>
+  <div class="ck-wake" id="ck-wake"></div>
+</div>
+<button id="cook-float" aria-label="Open cooking mode"></button>
+<div id="cook-alarm" role="alertdialog" aria-label="Timer done">
+  <div class="box"><div class="big">⏰ Time's up</div><div class="why" id="ck-alarm-why"></div><button id="ck-alarm-stop">Stop</button></div>
+</div>
 
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/nav.js"></script>
@@ -250,6 +317,209 @@ function tagStyle(str) {
     chip.classList.add('active');
     applyFilter(chip.dataset.filter);
   });
+})();
+</script>
+<script>
+// ══ COOK MODE ════════════════════════════════════════════════════════════
+// Steps come from each card as written: <ol><li> items, or <span class="step">
+// pieces inside a .verbatim paragraph. Recipe words are never changed.
+// A timer is offered only where the step's own text gives a time.
+(() => {
+  const $ = id => document.getElementById(id);
+  const ov = $('cook'), body = $('ck-body'), next = $('ck-next'), back = $('ck-back');
+  let recipe = null, idx = 0, wakeLock = null, audio = null, alarmLoop = null;
+  const timers = []; let tick = null, tid = 0;
+
+  function stepsOf(card) {
+    const lis = card.querySelectorAll(':scope > ol > li');
+    if (lis.length) return [...lis].map(li => li.textContent.trim());
+    return [...card.querySelectorAll('.verbatim .step')].map(s => s.textContent.split('\n').map(l => l.trim()).join('\n').trim());
+  }
+  function timesIn(text) {
+    const out = [], re = /(\d+)\s*(?:(?:–|-|to)\s*(\d+)\s*)?(min(?:ute)?s?|hrs?|hours?)(?![a-z])/gi;
+    let m;
+    while ((m = re.exec(text))) {
+      const mult = /^h/i.test(m[3]) ? 60 : 1;
+      [m[1], m[2]].filter(Boolean).forEach(v => { const mins = +v * mult; if (mins > 0 && !out.includes(mins)) out.push(mins); });
+    }
+    return out;
+  }
+  const fmt = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  const minLabel = m => m >= 60 && m % 60 === 0 ? (m / 60) + ' hr' : m + ' min';
+
+  // Cook button on every card that has steps.
+  document.querySelectorAll('.fcard').forEach(card => {
+    const steps = stepsOf(card);
+    if (!steps.length) return;
+    const btn = document.createElement('button');
+    btn.className = 'cook-btn'; btn.type = 'button';
+    btn.innerHTML = '▶ Cook step by step';
+    btn.addEventListener('click', () => open(card));
+    const tags = card.querySelector('.card-tags');
+    (tags || card.querySelector('h2')).after(btn);
+  });
+
+  function open(card) {
+    const ing = (card.dataset.ingredients || '').split('|').map(s => s.trim()).filter(Boolean);
+    recipe = { title: card.querySelector('h2').textContent.trim(), steps: stepsOf(card), ing };
+    idx = 0;
+    $('ck-title').textContent = recipe.title;
+    ov.classList.add('open'); document.body.classList.add('cook-open');
+    keepAwake(); render(); renderTimers();
+  }
+  function close() {
+    ov.classList.remove('open'); document.body.classList.remove('cook-open');
+    releaseAwake(); renderTimers();
+  }
+
+  function render() {
+    const n = recipe.steps.length, last = n + 1;
+    body.innerHTML = '';
+    body.scrollTop = 0;
+    $('ck-bar').style.width = (idx / last * 100) + '%';
+    if (idx === 0) {
+      $('ck-count').textContent = n + ' steps';
+      $('ck-left').textContent = '';
+      add('div', 'ck-step-no', 'Get ready');
+      if (recipe.ing.length) {
+        add('div', 'ck-sub', 'What you need · tap to tick');
+        const ul = add('ul', 'ck-list');
+        recipe.ing.forEach(t => { const li = document.createElement('li'); li.innerHTML = '<span class="ck-box">✓</span><span></span>'; li.lastChild.textContent = t; li.onclick = () => li.classList.toggle('got'); ul.appendChild(li); });
+      }
+      add('div', 'ck-sub', 'Steps');
+      const ol = add('ul', 'ck-list steps');
+      recipe.steps.forEach((t, i) => { const li = document.createElement('li'); li.innerHTML = '<span class="n">' + (i + 1) + '</span><span></span>'; li.lastChild.textContent = t; ol.appendChild(li); });
+      add('p', 'ck-note', 'Words are as written in the recipe. Timers show only where a step gives a time.');
+      back.disabled = true; next.textContent = 'Start cooking ›';
+    } else if (idx <= n) {
+      const text = recipe.steps[idx - 1];
+      $('ck-count').textContent = 'Step ' + idx + ' of ' + n;
+      $('ck-left').textContent = idx < n ? (n - idx) + ' to go' : 'Last step';
+      add('div', 'ck-step-no', 'Step ' + idx);
+      add('div', 'ck-text', text);
+      const mins = timesIn(text);
+      if (mins.length) {
+        const row = add('div', 'ck-chips');
+        mins.forEach(m => { const b = document.createElement('button'); b.className = 'ck-chip'; b.type = 'button'; b.textContent = '⏱ Start ' + minLabel(m) + ' timer'; b.onclick = () => startTimer(m, idx, text); row.appendChild(b); });
+      }
+      back.disabled = false; next.textContent = idx < n ? 'Next ›' : 'Finish ✓';
+    } else {
+      $('ck-count').textContent = 'Done'; $('ck-left').textContent = '';
+      add('div', 'ck-step-no', 'All steps done');
+      add('div', 'ck-text', 'Enjoy the ' + recipe.title + ' 🍽️');
+      back.disabled = false; next.textContent = 'Close';
+    }
+  }
+  function add(tag, cls, text) { const el = document.createElement(tag); el.className = cls; if (text != null) el.textContent = text; body.appendChild(el); return el; }
+  function go(d) {
+    const last = recipe.steps.length + 1;
+    if (d > 0 && idx === last) return close();
+    idx = Math.min(last, Math.max(0, idx + d)); render();
+  }
+  next.onclick = () => go(1); back.onclick = () => go(-1);
+  $('ck-close').onclick = close;
+  document.addEventListener('keydown', e => {
+    if (!ov.classList.contains('open')) return;
+    if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'Escape') close();
+  });
+  let tx = null, ty = null;
+  body.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  body.addEventListener('touchend', e => {
+    if (tx == null) return;
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  });
+
+  // ── Screen awake while cooking ──
+  async function keepAwake() {
+    try {
+      if ('wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); $('ck-wake').textContent = '☀︎ Screen stays on while cooking'; }
+      else $('ck-wake').textContent = '';
+    } catch (e) { $('ck-wake').textContent = ''; }
+  }
+  function releaseAwake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { if (ov.classList.contains('open') && !wakeLock) keepAwake(); update(); }
+  });
+
+  // ── Timers ──
+  function unlockAudio() {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
+  }
+  function startTimer(mins, stepNo, text) {
+    unlockAudio();
+    timers.push({ id: ++tid, total: mins * 60, end: Date.now() + mins * 60000, left: mins * 60, paused: false, done: false,
+      label: minLabel(mins) + ' · Step ' + stepNo + ' · ' + recipe.title, why: 'Step ' + stepNo + ' of ' + recipe.title + '\n' + text });
+    if (!tick) tick = setInterval(update, 250);
+    renderTimers();
+  }
+  function update() {
+    const now = Date.now();
+    timers.forEach(t => {
+      if (t.paused || t.done) return;
+      t.left = (t.end - now) / 1000;
+      if (t.left <= 0) { t.left = 0; t.done = true; ring(t); }
+    });
+    renderTimers();
+    if (!timers.length && tick) { clearInterval(tick); tick = null; }
+  }
+  function renderTimers() {
+    const box = $('ck-timers'); box.innerHTML = '';
+    timers.forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'ck-timer' + (t.done ? ' done' : '');
+      row.innerHTML = '<span class="t"></span><span class="l"></span>';
+      row.querySelector('.t').textContent = t.done ? 'Done' : fmt(t.left);
+      row.querySelector('.l').textContent = t.label;
+      const btn = (txt, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.onclick = fn; row.appendChild(b); };
+      if (!t.done) {
+        btn(t.paused ? '▶' : '❚❚', () => { if (t.paused) { t.end = Date.now() + t.left * 1000; t.paused = false; } else { t.paused = true; } renderTimers(); });
+        btn('+1', () => { if (t.paused) t.left += 60; else t.end += 60000; update(); });
+      }
+      btn('✕', () => { timers.splice(timers.indexOf(t), 1); if (!timers.some(x => x.done)) stopAlarm(); update(); });
+      box.appendChild(row);
+    });
+    const fl = $('cook-float');
+    if (timers.length && !ov.classList.contains('open') && recipe) {
+      const soonest = timers.filter(t => !t.done).sort((a, b) => a.left - b.left)[0];
+      fl.textContent = soonest ? '⏱ ' + fmt(soonest.left) + ' · open' : '⏰ Timer done · open';
+      fl.style.display = 'block';
+    } else fl.style.display = 'none';
+  }
+  $('cook-float').onclick = () => { ov.classList.add('open'); document.body.classList.add('cook-open'); keepAwake(); render(); renderTimers(); };
+
+  function beep() {
+    if (!audio) return;
+    try {
+      [0, 0.25, 0.5].forEach(o => {
+        const os = audio.createOscillator(), g = audio.createGain();
+        os.frequency.value = 880; os.type = 'square';
+        g.gain.setValueAtTime(0.0001, audio.currentTime + o);
+        g.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + o + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + o + 0.18);
+        os.connect(g).connect(audio.destination); os.start(audio.currentTime + o); os.stop(audio.currentTime + o + 0.2);
+      });
+    } catch (e) {}
+  }
+  function ring(t) {
+    $('ck-alarm-why').textContent = t.why;
+    $('cook-alarm').classList.add('open');
+    if (audio && audio.state === 'suspended') audio.resume();
+    if (alarmLoop) return;
+    let n = 0;
+    const once = () => { beep(); try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) {} if (++n >= 40) stopAlarm(true); };
+    once(); alarmLoop = setInterval(once, 1500);
+  }
+  function stopAlarm(keepBox) {
+    if (alarmLoop) { clearInterval(alarmLoop); alarmLoop = null; }
+    try { navigator.vibrate && navigator.vibrate(0); } catch (e) {}
+    if (!keepBox) $('cook-alarm').classList.remove('open');
+  }
+  $('ck-alarm-stop').onclick = () => {
+    stopAlarm();
+    for (let i = timers.length - 1; i >= 0; i--) if (timers[i].done) timers.splice(i, 1);
+    update();
+  };
 })();
 </script>
 </body>
