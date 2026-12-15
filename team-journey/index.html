@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .pc b{font-size:15px}
 .feed{display:flex;flex-direction:column;gap:10px}
 .item{display:flex;gap:10px;align-items:center}
-.item .av{width:32px;height:32px;font-size:13px}
+.item .av{width:32px;height:32px;font-size:13px;flex:none}
 .item div{flex:1;font-size:13px}
 .cheer{border:0;background:none;color:var(--link);font-weight:600;font-size:13px;min-height:44px;min-width:44px}
 .src{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -256,7 +256,7 @@ function render() {
   const R = S.route.total;
   $('season').textContent = S.team.season;
   $('title').textContent = S.team.name;
-  $('dayinfo').innerHTML = `Day ${Math.max(1, Math.min(C.dayNo, S.team.days))} of ${S.team.days}<br>${S.members.length} walkers`;
+  $('dayinfo').innerHTML = `Day ${Math.max(1, Math.min(C.dayNo, S.team.days))} of ${S.team.days}<br>${S.members.length} walker${S.members.length === 1 ? "" : "s"}`;
   $('kms').innerHTML = `${esc(fmt(C.done))} <small>of ${esc(R)} km</small>`;
   $('pct').textContent = `${Math.round(C.done / R * 100)}% done, together`;
   $('next').textContent = C.next ? `${C.next.name} in ${fmt(C.next.km - C.done)} km` : 'We made it';
