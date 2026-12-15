@@ -499,6 +499,7 @@ function tagStyle(str) {
       const btn = (txt, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.onclick = fn; row.appendChild(b); };
       if (!t.done) {
         btn(t.paused ? '▶' : '❚❚', () => { if (t.paused) { t.end = Date.now() + t.left * 1000; t.paused = false; } else { t.paused = true; } renderTimers(); });
+        btn('−1', () => { if (t.paused) t.left = Math.max(0, t.left - 60); else t.end = Math.max(Date.now(), t.end - 60000); update(); });
         btn('+1', () => { if (t.paused) t.left += 60; else t.end += 60000; update(); });
       }
       btn('✕', () => { timers.splice(timers.indexOf(t), 1); if (!timers.some(x => x.done)) stopAlarm(); update(); });
