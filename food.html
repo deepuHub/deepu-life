@@ -448,7 +448,8 @@ function tagStyle(str) {
   }
   function startTimer(mins, stepNo, text) {
     unlockAudio();
-    timers.push({ id: ++tid, total: mins * 60, end: Date.now() + mins * 60000, left: mins * 60, paused: false, done: false,
+    const secs = location.hash === '#fasttimer' ? mins * 2 : mins * 60; // #fasttimer: quick test of the alarm
+    timers.push({ id: ++tid, total: secs, end: Date.now() + secs * 1000, left: secs, paused: false, done: false,
       label: minLabel(mins) + ' · Step ' + stepNo + ' · ' + recipe.title, why: 'Step ' + stepNo + ' of ' + recipe.title + '\n' + text });
     if (!tick) tick = setInterval(update, 250);
     renderTimers();
@@ -463,8 +464,17 @@ function tagStyle(str) {
     renderTimers();
     if (!timers.length && tick) { clearInterval(tick); tick = null; }
   }
+  let timerKey = '';
   function renderTimers() {
-    const box = $('ck-timers'); box.innerHTML = '';
+    const box = $('ck-timers');
+    // Only rebuild rows when a timer is added, removed, paused or done, so taps on
+    // the buttons are never lost to a redraw; otherwise just refresh the clocks.
+    const key = timers.map(t => t.id + (t.done ? 'd' : '') + (t.paused ? 'p' : '')).join(',');
+    if (key === timerKey) {
+      timers.forEach((t, i) => { const el = box.children[i] && box.children[i].querySelector('.t'); if (el) el.textContent = t.done ? 'Done' : fmt(t.left); });
+      renderFloat(); return;
+    }
+    timerKey = key; box.innerHTML = '';
     timers.forEach(t => {
       const row = document.createElement('div');
       row.className = 'ck-timer' + (t.done ? ' done' : '');
@@ -479,6 +489,9 @@ function tagStyle(str) {
       btn('✕', () => { timers.splice(timers.indexOf(t), 1); if (!timers.some(x => x.done)) stopAlarm(); update(); });
       box.appendChild(row);
     });
+    renderFloat();
+  }
+  function renderFloat() {
     const fl = $('cook-float');
     if (timers.length && !ov.classList.contains('open') && recipe) {
       const soonest = timers.filter(t => !t.done).sort((a, b) => a.left - b.left)[0];
