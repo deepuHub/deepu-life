@@ -52,8 +52,38 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .av.done{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ok)}
 .av.idle{background:var(--line)!important;color:var(--hint)}
 .cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px}
-.pc{flex:none;width:150px;scroll-snap-align:start;border:0;border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;background:var(--soft);min-height:110px}
+.pc{flex:none;width:150px;scroll-snap-align:start;border:0;border-radius:14px;padding:0;text-align:left;display:flex;flex-direction:column;background:var(--soft);overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pc .th{display:block;width:100%;aspect-ratio:3/2;line-height:0}
+.pc .th svg{width:100%;height:100%;display:block}
+.pc.locked .th{filter:grayscale(1);opacity:.6}
+.pc .tx{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}
 .pc b{font-size:15px}
+.pc:active{transform:scale(.97)}
+.pop{position:fixed;inset:0;z-index:1000;background:rgb(10 14 22/.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.post{position:relative;width:min(94vw,460px);aspect-ratio:3/2;background:#fbf7ee;border-radius:6px;padding:9px;box-shadow:0 18px 50px rgb(0 0 0/.45);animation:popin .42s cubic-bezier(.2,1.4,.4,1);color:#2b2b2b;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@keyframes popin{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.post.turn{animation:turn .36s ease-in-out}
+@keyframes turn{0%,100%{transform:scaleX(1)}50%{transform:scaleX(0)}}
+.post .face{position:absolute;inset:9px;border-radius:3px;overflow:hidden}
+.post .face svg{width:100%;height:100%;display:block}
+.post.locked .art{filter:grayscale(1) contrast(.9);opacity:.75}
+.post .greet{position:absolute;left:12px;top:10px;color:#fff;text-shadow:0 2px 6px rgb(0 0 0/.45);line-height:1}
+.post .greet small{display:block;font:600 11px Inter,sans-serif;letter-spacing:.14em}
+.post .greet b{display:block;font:800 clamp(26px,8.5vw,40px)/1 Inter,sans-serif;letter-spacing:.02em;margin-top:3px}
+.post .cap{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 9px;background:linear-gradient(transparent,rgb(0 0 0/.55));color:#fff;font:600 13px Inter,sans-serif}
+.post .lock{position:absolute;right:10px;top:10px;background:rgb(0 0 0/.6);color:#fff;font:700 12px Inter,sans-serif;padding:6px 9px;border-radius:999px}
+.post .bkf{background:#fbf7ee;display:grid;grid-template-columns:1.25fr 1fr;gap:10px;padding:10px 12px;font-size:12.5px;line-height:1.35}
+.post .bkf .msg{border-right:1px solid #d8cfbd;padding-right:10px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.post .bkf .msg b{font-size:14px}
+.post .bkf .to{display:flex;flex-direction:column;gap:6px;position:relative}
+.post .pstamp{align-self:flex-end;width:54px;height:64px;border:2px dashed #c9572e;color:#c9572e;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 18px/1 Inter,sans-serif}
+.post .pstamp small{font:700 9px Inter,sans-serif;margin-top:3px}
+.post .pmark{position:absolute;right:38px;top:30px;width:58px;height:58px;border:2px solid rgb(60 70 90/.45);border-radius:50%;color:rgb(60 70 90/.6);font:700 8px/1.2 Inter,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;transform:rotate(-14deg)}
+.post .addr{border-bottom:1px solid #d8cfbd;padding-bottom:3px;font-family:"Segoe Print","Bradley Hand",cursive,Inter,sans-serif}
+.pacts{display:flex;gap:8px;width:min(94vw,460px)}
+.pacts button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:700;background:rgb(255 255 255/.92);color:#1d2330}
+.pacts .go{background:var(--acc);color:#fff}
+.pnote{color:#fff;font-size:13px;opacity:.85;text-align:center;width:min(94vw,460px)}
 .feed{display:flex;flex-direction:column;gap:10px}
 .item{display:flex;gap:10px;align-items:center}
 .item .av{width:32px;height:32px;font-size:13px;flex:none}
@@ -64,15 +94,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .mbtn{border:0;border-radius:999px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;background:var(--soft);color:var(--ink)}
 .mapbox.full{position:fixed;inset:0;z-index:60;background:var(--card);padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
 .mapbox.full #lmap{flex:1;height:auto}
-.pc{position:relative;perspective:700px;touch-action:manipulation;padding:0;background:none;min-height:150px;width:170px}
-.pc .in{position:absolute;inset:0;transition:transform .5s;transform-style:preserve-3d}
-.pc.flip .in{transform:rotateY(180deg)}
-.pc .f,.pc .bk{position:absolute;inset:0;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;text-align:left}
-.pc .f{color:#fff;justify-content:flex-end;text-shadow:0 1px 3px rgba(0,0,0,.35)}
-.pc .f b{font-size:17px;line-height:1.15}
-.pc .bk{background:var(--card);color:var(--ink);border:1px solid var(--line);transform:rotateY(180deg);font-size:12px;gap:3px}
-.pc.locked .f{filter:grayscale(1);opacity:.55}
-.pc .stamp{position:absolute;top:10px;right:10px;width:34px;height:40px;border:2px dashed rgba(255,255,255,.8);border-radius:4px;font:700 9px Inter,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}
 .pcbig{width:100%;border-radius:14px;display:block;margin-bottom:10px}
 .layers{display:flex;gap:6px}
 .layers button{flex:1;border:0;border-radius:999px;padding:7px 0;font:600 13px Inter,system-ui,sans-serif;background:var(--soft);color:var(--ink)}
@@ -181,6 +202,7 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 </main>
 
 <div class="bar" id="bar" hidden><div><button class="btn" id="back" hidden>Back</button><button class="btn main" id="mainBtn">Add today's steps</button></div></div>
+<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-label="Postcard"></div>
 <div class="sheet" id="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shT"><h2 id="shT" style="font-size:20px"></h2><div id="shB" style="font-size:15px"></div><button class="btn main" id="shX">Close</button></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -188,6 +210,7 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 {
 const CONFIG = { apiUrl: 'https://svxomwnlonkatmslimxy.supabase.co/functions/v1/team-api' }; // set to the team-api function URL to use real data; empty = sample data
 
+if (new URLSearchParams(location.search).has('demo')) CONFIG.apiUrl = ''; // ?demo=1 shows sample data
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTg = !!(tg && tg.initData);
 const $ = id => document.getElementById(id);
@@ -206,7 +229,7 @@ function sampleState() {
     {id:'s', name:'You (S)', initial:'S'}, {id:'d', name:'D', initial:'D'}, {id:'r', name:'R', initial:'R'},
     {id:'m', name:'M', initial:'M'}, {id:'k', name:'K', initial:'K'}, {id:'a', name:'A', initial:'A'}
   ].map((m,i) => ({...m, color: COLORS[i], joined_at: addDays(start, 0).toISOString()}));
-  const avg = {s:5.6, d:4.7, r:5.4, m:3.7, k:3.5, a:3.0};
+  const avg = {s:1.0, d:0.8, r:0.9, m:0.6, k:0.6, a:0.5};
   const entries = [];
   for (let day = 0; day < 11; day++) {
     for (const m of members) {
@@ -216,17 +239,16 @@ function sampleState() {
     }
   }
   const nowish = Date.now();
-  [['r',7.8,'Google Fit',-50],['d',5.4,'Apple Health',-130],['m',5.3,'typed in',-200],['a',4.1,'Strava',-260]]
+  [['r',1.4,'Google Fit',-50],['d',1.1,'Apple Health',-130],['m',0.9,'typed in',-200],['a',0.7,'Strava',-260]]
     .forEach(([m,km,src,mins]) => entries.push({member:m, date: ymd(today), km, source: src, at: nowish + mins*60e3}));
   return {
     me: 's',
-    team: {name:'Pune to Goa', season:'Friends Road Trip, season 2', start: ymd(start), days: 30},
-    route: {total: 470, stops: [
-      {name:'Pune', km:0, ly:20, fact:'The start line. Everyone set off from here together.'},
-      {name:'Satara', km:110, ly:20, fact:'Kaas Plateau near Satara turns purple and pink with wildflowers after the monsoon.'},
-      {name:'Kolhapur', km:230, ly:22, fact:'Home of the Kolhapuri chappal and the fiery tambda rassa curry.'},
-      {name:'Belagavi', km:330, ly:-14, fact:'Known for kunda, a slow-cooked milk sweet.'},
-      {name:'Goa', km:470, ly:26, fact:'Journey done. Beach day for the whole team.'}
+    team: {name:'Anantapur to Gooty', season:'Friends Road Trip', start: ymd(start), days: 30, max: 30},
+    route: {total: 48.5, path: [[14.6819,77.60064],[14.69631,77.58551],[14.7302,77.60552],[14.7589,77.60123],[14.79118,77.59827],[14.83024,77.60161],[14.86386,77.59215],[14.90375,77.5849],[14.93068,77.5979],[14.96707,77.60027],[15.00363,77.61571],[15.04915,77.62732],[15.07485,77.63038]], stops: [
+      {name:'Anantapur', km:0, lat:14.6819, lng:77.6006, fact:'The start line at the clock tower.'},
+      {name:'Garladinne', km:19.9, lat:14.8333, lng:77.6, art:'dam', landmark:'Mid Pennar Reservoir', fact:'Garladinne mandal is home to the Mid Pennar Reservoir on the Pennar river, which waters about 77,000 acres of farms.'},
+      {name:'Pamidi', km:33.8, lat:14.95, lng:77.5833, art:'temple', landmark:'Bhogeswaraswamy Temple', fact:'Pamidi\'s name is thought to come from Pamu Mudi, Telugu for snake knot, after a legend of a snake coiled around a Shiva lingam.'},
+      {name:'Gooty', km:48.5, lat:15.0745, lng:77.6304, art:'fort', landmark:'Gooty Fort', fact:'Gooty Fort\'s first walls go back about 900 years, and its hilltop holds 108 wells and rock-cut tanks. Gates college sits just below.'}
     ]},
     members, entries, cheers: {}
   };
@@ -392,11 +414,8 @@ function render() {
 
   // postcards
   $('postcards').innerHTML = S.route.stops.slice(1).map((st, i) => {
-    const open = C.done >= st.km, r = open ? reachedInfo(st) : null;
-    const back = open
-      ? `<b>${esc(st.name)}</b><span>Reached ${esc(r.date)}</span><span>Day ${r.day} of the journey</span><span>${esc(fmt(st.km))} km from ${esc(S.route.stops[0].name)}</span><span class="hint">With ${esc(r.names)}</span>`
-      : `<b>${esc(st.name)}</b><span>${esc(fmt(st.km - C.done))} km to go</span><span class="hint">${esc(fmt(st.km))} km from ${esc(S.route.stops[0].name)}</span>`;
-    return `<button class="pc ${open ? '' : 'locked'}" data-i="${i + 1}" aria-label="${esc(st.name)} postcard, ${open ? 'unlocked' : 'locked'}. Double tap to flip"><span class="in"><span class="f" style="background:${pcArt(i + 1)}"><span class="stamp">${open ? esc(String(Math.round(st.km))) + '<br>KM' : 'LOCKED'}</span><span class="eyebrow" style="color:#fff">${open ? 'Postcard' : esc(fmt(st.km - C.done)) + ' km to go'}</span><b>${esc(st.name)}</b></span><span class="bk">${back}</span></span></button>`;
+    const open = C.done >= st.km;
+    return `<button class="pc ${open ? '' : 'locked'}" data-i="${i + 1}" aria-label="${esc(st.name)} postcard, ${open ? 'unlocked' : 'locked'}"><span class="th">${scene(st, 't' + i)}</span><span class="tx"><b>${esc(st.name)}</b><span class="hint">${open ? 'Tap to open' : esc(fmt(st.km - C.done)) + ' km to go'}</span></span></button>`;
   }).join('');
 
   // feed
@@ -443,7 +462,7 @@ async function submit() {
   go('home');
   const after = compute(S).done;
   const passed = S.route.stops.find(st => st.km > before && st.km <= after);
-  if (passed) openCard(S.route.stops.indexOf(passed)); else toast(`${fmt(km)} km added. Thank you!`);
+  if (passed) openPost(S.route.stops.indexOf(passed)); else toast(`${fmt(km)} km added. Thank you!`);
 }
 
 // ---------- navigation and Telegram buttons ----------
@@ -470,64 +489,145 @@ function onMain() { view === 'home' ? go('add') : submit(); }
 function haptic(t) { try { if (!inTg) return; t === 'selection' ? tg.HapticFeedback.selectionChanged() : t === 'success' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred('light'); } catch (e) {} }
 let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2600); }
 
-const PC_ART = [['#f0883e','#d6385a'],['#2f9e8f','#2481cc'],['#8a5cd6','#d6385a'],['#e0a526','#e8770e'],['#3a8fd9','#38b2ac'],['#6f9e3a','#2f9e8f'],['#c2457a','#8a5cd6'],['#2481cc','#1f4f8a']];
-function pcCols(i) { return PC_ART[i % PC_ART.length]; }
-function pcArt(i) { const [a, b] = pcCols(i); return `linear-gradient(135deg, ${a}, ${b})`; }
+// ---------- postcards ----------
+const ART_BY_NAME = {garladinne: 'dam', pamidi: 'temple', gooty: 'fort'};
+function artOf(st) { if (st.art) return st.art; const n = st.name.toLowerCase(); for (const k in ART_BY_NAME) if (n.includes(k)) return ART_BY_NAME[k]; return 'road'; }
+function scene(st, u, w, h) {
+  const sz = w ? ` width="${w}" height="${h}"` : '';
+  const g = (id, a, b, c) => `<linearGradient id="${id}${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/>${c ? `<stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>` : `<stop offset="1" stop-color="${b}"/>`}</linearGradient>`;
+  const bird = (x, y) => `<path d="M${x} ${y}q4 -4 8 0q4 -4 8 0" fill="none" stroke="#3a3a3a" stroke-width="1.4" stroke-linecap="round"/>`;
+  const palm = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0 C2 -18 -2 -30 3 -44" stroke="#5b4630" stroke-width="3" fill="none"/><path d="M3 -44 c-10 -2 -18 4 -22 10 M3 -44 c10 -3 18 2 22 9 M3 -44 c-4 -9 -14 -12 -20 -10 M3 -44 c5 -9 15 -11 21 -8 M3 -44 c0 -8 2 -12 4 -14" stroke="#2f7a3a" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+  let body;
+  const a = artOf(st);
+  if (a === 'dam') {
+    let gates = ''; for (let k = 0; k < 9; k++) gates += `<rect x="${12 + k * 32}" y="139" width="18" height="15" rx="1" fill="#59606b"/><path d="M${15 + k * 32} 158 q3 10 -1 22 M${21 + k * 32} 158 q2 12 2 24 M${27 + k * 32} 158 q-2 10 1 20" stroke="#e9f4fb" stroke-width="1.6" fill="none" opacity=".85"/>`;
+    body = `<defs>${g('s', '#f39a57', '#fbd08a', '#fde9c6')}${g('w', '#4c9ed1', '#1f5f8f')}</defs>
+<rect width="300" height="200" fill="url(#s${u})"/><circle cx="228" cy="58" r="19" fill="#fff4d8"/>${bird(60, 40)}${bird(84, 30)}${bird(110, 46)}
+<path d="M0 108 L35 84 L70 99 L118 70 L168 97 L222 77 L262 92 L300 84 V120 H0Z" fill="#8f735d" opacity=".6"/>
+<rect y="104" width="300" height="32" fill="url(#w${u})"/><path d="M20 114h40M120 120h60M210 112h50M60 127h45" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+<rect y="131" width="300" height="6" fill="#a89c8b"/><rect y="137" width="300" height="21" fill="#d6ccbc"/>${gates}
+<rect y="158" width="300" height="42" fill="#86ad6b"/><path d="M0 172 Q80 164 150 176 T300 170 V200 H0Z" fill="#6e9a55"/>
+<path d="M118 158 C130 176 104 186 112 200 H160 C150 186 178 176 166 158Z" fill="#3f8fc4"/>`;
+  } else if (a === 'temple') {
+    body = `<defs>${g('s', '#7d5ba6', '#f08a6b', '#fcd3a1')}</defs>
+<rect width="300" height="200" fill="url(#s${u})"/><circle cx="62" cy="62" r="17" fill="#ffe7b8" opacity=".9"/>${bird(200, 36)}${bird(224, 48)}
+<path d="M0 150 Q75 132 150 146 T300 140 V200 H0Z" fill="#a8763f"/>
+<rect x="104" y="120" width="92" height="46" fill="#d9a066"/><rect x="100" y="162" width="100" height="8" fill="#b9824a"/>
+<polygon points="110,120 190,120 182,100 118,100" fill="#d29659"/><polygon points="120,100 180,100 173,82 127,82" fill="#dba56b"/><polygon points="129,82 171,82 165,67 135,67" fill="#d29659"/>
+<path d="M110 110h80M120 91h60M129 74h42" stroke="#9c6a38" stroke-width="1.5"/>
+<ellipse cx="150" cy="61" rx="17" ry="9" fill="#e0ad73"/><rect x="147" y="44" width="6" height="10" fill="#e7b64b"/><circle cx="150" cy="42" r="4" fill="#f2c94c"/>
+<path d="M139 166 V146 a11 11 0 0 1 22 0 V166Z" fill="#4b2e1a"/>
+<g transform="translate(244 168)"><ellipse rx="20" ry="5.5" fill="#6b5a4a"/><rect x="-6" y="-26" width="12" height="25" rx="6" fill="#3f3730"/><path d="M-13 -2 C-18 -12 14 -12 10 -21 C6 -30 -10 -27 -6 -35" stroke="#2f6b3a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-6" cy="-37" r="4.5" fill="#2f6b3a"/></g>
+${palm(36, 170, 1.05)}${palm(78, 166, .8)}`;
+  } else if (a === 'fort') {
+    const ridge = 'M62 130 L96 92 L128 76 L160 64 L192 77 L218 98';
+    body = `<defs>${g('s', '#4f97d6', '#a9d4f2', '#e3f2fb')}</defs>
+<rect width="300" height="200" fill="url(#s${u})"/><path d="M40 40 q10 -10 24 -3 q12 -8 22 4 q10 0 10 8 h-60 q-6 -6 4 -9Z" fill="#fff" opacity=".85"/>${bird(220, 30)}${bird(240, 40)}
+<path d="M0 200 L0 152 L36 124 L62 130 L96 90 L128 74 L160 62 L192 75 L218 97 L252 110 L300 138 V200Z" fill="#8a7663"/>
+<path d="M96 90 L112 120 L90 150 M160 62 L150 100 L172 130 M218 97 L206 130" stroke="#6f5d4d" stroke-width="2" fill="none"/>
+<ellipse cx="120" cy="140" rx="16" ry="7" fill="#9b8673"/><ellipse cx="200" cy="150" rx="20" ry="8" fill="#9b8673"/><ellipse cx="60" cy="165" rx="18" ry="7" fill="#9b8673"/>
+<path d="${ridge}" stroke="#cdb898" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="${ridge}" transform="translate(0 -5)" stroke="#cdb898" stroke-width="4" stroke-dasharray="3 3" fill="none"/>
+<rect x="149" y="40" width="24" height="22" fill="#dccbae"/><path d="M149 40h24" stroke="#dccbae" stroke-width="4" stroke-dasharray="3 3" transform="translate(0 -3)"/><rect x="157" y="50" width="7" height="12" fill="#6b5a48"/>
+<path d="M161 37 V20" stroke="#5a4a3a" stroke-width="1.5"/><path d="M161 20 l12 4 l-12 4Z" fill="#e8772e"/>
+<rect y="176" width="300" height="24" fill="#7fa060"/><circle cx="24" cy="176" r="10" fill="#4f7d3c"/><circle cx="268" cy="178" r="12" fill="#4f7d3c"/><circle cx="246" cy="182" r="8" fill="#5c8a45"/>`;
+  } else {
+    body = `<defs>${g('s', '#f6b26b', '#fde3b0')}</defs><rect width="300" height="200" fill="url(#s${u})"/><circle cx="220" cy="60" r="18" fill="#fff4d8"/>
+<path d="M0 130 Q80 100 150 122 T300 112 V200 H0Z" fill="#8fae6a"/><path d="M130 200 L148 124 h4 L170 200Z" fill="#5a5a5a"/><path d="M150 132v8M150 150v12M150 174v18" stroke="#fff" stroke-width="2"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice"${sz}>${body}</svg>`;
+}
 function reachedInfo(st) {
   // the moment the team total first crossed this stop, and who had walked by then
   const es = [...S.entries].sort((a, b) => a.at - b.at); let cum = 0, at = null; const who = new Set();
   for (const e of es) { cum += e.km; who.add(e.member); if (cum >= st.km) { at = e.at; break; } }
   at = at ?? Date.now();
-  const names = S.members.filter(m => who.has(m.id)).map(m => m.name.split(' ')[0]);
+  const list = S.members.filter(m => who.has(m.id)).map(m => m.name.split(' ')[0]);
   const day = Math.floor((new Date(at).setHours(0,0,0,0) - new Date(S.team.start + 'T00:00:00')) / 864e5) + 1;
-  return {at, day, date: new Date(at).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}), names: names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.slice(-1) : (names[0] || 'the team')};
+  const d = new Date(at);
+  return {at, day, list, date: d.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}), short: d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}),
+    names: list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list.slice(-1) : (list[0] || 'the team')};
 }
 function wrap(ctx, text, x, y, maxW, lh) {
   const words = String(text).split(' '); let line = '';
   for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, y); y += lh; line = w; } else line = t; }
   if (line) ctx.fillText(line, x, y); return y + lh;
 }
-function postcardImage(i) {
-  const st = S.route.stops[i], r = reachedInfo(st), [c1, c2] = pcCols(i);
+const cardName = st => st.card || st.name.split(',').pop().trim();
+let PI = null, pTap = 0;
+function postFace() {
+  const st = S.route.stops[PI.i], open = C.done >= st.km, left = fmt(st.km - C.done);
+  if (!PI.back) return `<div class="face"><span class="art" style="display:block;width:100%;height:100%">${scene(st, 'p')}</span><div class="greet"><small>GREETINGS FROM</small><b>${esc(cardName(st).toUpperCase())}</b></div>${open ? '' : `<span class="lock">Locked · ${esc(left)} km to go</span>`}<div class="cap">${esc(st.landmark || st.name)} · ${esc(fmt(st.km))} km from ${esc(S.route.stops[0].name)}</div></div>`;
+  if (!open) return `<div class="face bkf"><div class="msg"><b>Not posted yet</b><span>Walk ${esc(left)} km more together to reach ${esc(cardName(st))} and unlock this postcard.</span>${st.landmark ? `<span class="hint">Waiting there: ${esc(st.landmark)}</span>` : ''}</div><div class="to"><div class="pstamp">?<small>LOCKED</small></div><span class="addr">To: the team</span><span class="addr">${esc(S.team.name)}</span></div></div>`;
+  const r = reachedInfo(st);
+  const names = r.list.length ? r.list : ['the team'];
+  const lines = names.length > 4 ? [...names.slice(0, 3), `and ${names.length - 3} more`] : names;
+  return `<div class="face bkf"><div class="msg"><b>Dear team,</b><span>${esc(st.fact || 'We made it here together.')}</span><span class="hint">Reached ${esc(r.date)}, day ${r.day} of the journey.</span></div><div class="to"><div class="pstamp">${esc(String(Math.round(st.km)))}<small>KM</small></div><div class="pmark">${esc(cardName(st).toUpperCase())}<br>${esc(r.short)}</div><span class="hint" style="margin-top:4px">To:</span>${lines.map(n => `<span class="addr">${esc(n)}</span>`).join('')}</div></div>`;
+}
+function drawPost(anim) {
+  const st = S.route.stops[PI.i], open = C.done >= st.km;
+  $('pop').innerHTML = `<div class="post ${open ? '' : 'locked'} ${anim ? '' : 'still'}" id="post" aria-label="Postcard from ${esc(cardName(st))}">${postFace()}</div>
+<div class="pacts"><button id="pFlip">${PI.back ? 'Front' : 'Flip'}</button>${open ? '<button class="go" id="pShare">Share</button>' : ''}<button id="pClose">Close</button></div>
+<div class="pnote">${open ? 'Double tap the card to flip it' : 'Grey until the team walks there. Double tap to flip.'}</div>`;
+}
+function openPost(i) {
+  if (!S.route.stops[i]) return;
+  PI = {i, back: false}; drawPost(true); $('pop').hidden = false; haptic('light');
+  try { inTg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}
+  setTimeout(() => { const p = $('post'); p && p.classList.add('still'); }, 450);
+  $('pClose').focus({preventScroll: true});
+}
+function closePost() {
+  $('pop').hidden = true; $('pop').innerHTML = ''; PI = null;
+  try { inTg && tg.enableVerticalSwipes && !document.querySelector('.mapbox.full') && tg.enableVerticalSwipes(); } catch (e) {}
+}
+function flipPost() {
+  const el = $('post'); if (!el || el.classList.contains('turn')) return;
+  el.classList.add('still', 'turn'); haptic('light');
+  setTimeout(() => { PI.back = !PI.back; el.innerHTML = postFace(); $('pFlip').textContent = PI.back ? 'Front' : 'Flip'; }, 180);
+  setTimeout(() => el.classList.remove('turn'), 380);
+}
+function svgImg(svg) {
+  return new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+}
+async function postcardImage(i) {
+  const st = S.route.stops[i], r = reachedInfo(st);
   const W = 1200, H = 800, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
-  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.fillStyle = 'rgba(255,255,255,.12)'; for (let k = 0; k < 6; k++) { x.beginPath(); x.arc(W - 120 - k * 70, 120 + k * 40, 160 - k * 20, 0, 7); x.fill(); }
-  x.strokeStyle = 'rgba(255,255,255,.85)'; x.setLineDash([10, 8]); x.lineWidth = 4; x.strokeRect(W - 190, 50, 130, 150); x.setLineDash([]);
-  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 56px Inter, system-ui, sans-serif'; x.fillText(String(Math.round(st.km)), W - 125, 128); x.font = '700 24px Inter, sans-serif'; x.fillText('KM', W - 125, 165);
-  x.textAlign = 'left'; x.font = '600 30px Inter, sans-serif'; x.fillText('GREETINGS FROM', 70, 110);
-  x.font = '800 92px Inter, system-ui, sans-serif'; let y = wrap(x, st.name, 70, 220, W - 340, 100);
-  x.font = '500 34px Inter, sans-serif'; y = wrap(x, st.fact || '', 70, y + 10, W - 160, 46);
-  x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, H - 170, W, 170); x.fillStyle = '#fff';
-  x.font = '700 34px Inter, sans-serif'; x.fillText(`Reached ${r.date} · Day ${r.day}`, 70, H - 105);
-  x.font = '500 28px Inter, sans-serif'; wrap(x, `${S.team.name} · with ${r.names}`, 70, H - 55, W - 140, 34);
+  x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, W, H);
+  try { x.drawImage(await svgImg(scene(st, 'x', W - 60, H - 60)), 30, 30, W - 60, H - 60); } catch (e) { x.fillStyle = '#e8a25a'; x.fillRect(30, 30, W - 60, H - 60); }
+  x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 14;
+  x.font = '600 30px Inter, system-ui, sans-serif'; x.fillText('GREETINGS FROM', 72, 100);
+  x.font = '800 120px Inter, system-ui, sans-serif'; x.fillText(cardName(st).toUpperCase(), 66, 215);
+  x.shadowBlur = 0;
+  const g = x.createLinearGradient(0, H - 300, 0, H - 30); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.35, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,.72)');
+  x.fillStyle = g; x.fillRect(30, H - 300, W - 60, 270); x.fillStyle = '#fff';
+  x.font = '800 38px Inter, sans-serif'; x.fillText(`${st.landmark || st.name} · ${fmt(st.km)} km`, 72, H - 200);
+  x.font = '500 29px Inter, sans-serif'; const y = wrap(x, st.fact || '', 72, H - 152, W - 150, 38);
+  x.font = '700 27px Inter, sans-serif'; wrap(x, `Reached ${r.date} · day ${r.day} · ${r.names}`, 72, Math.max(y + 6, H - 62), W - 150, 32);
   return cv;
 }
-function openCard(i) {
-  const st = S.route.stops[i], open = C.done >= st.km;
-  if (!open) {
-    $('shT').textContent = `${st.name} is ${fmt(st.km - C.done)} km away`;
-    $('shB').textContent = 'Keep walking together to unlock this postcard.';
-    $('sheet').hidden = false; $('shX').focus(); return;
-  }
-  const cv = postcardImage(i), url = cv.toDataURL('image/png');
-  $('shT').textContent = `Postcard from ${st.name}`;
-  $('shB').innerHTML = `<img class="pcbig" src="${url}" alt="Postcard from ${esc(st.name)}"><button class="btn" id="pcShare">Share postcard</button><div class="hint" style="margin-top:8px">Or press and hold the picture to save it.</div>`;
-  $('pcShare').onclick = () => cv.toBlob(async b => {
-    const f = new File([b], `postcard-${st.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, {type: 'image/png'});
-    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: `Postcard from ${st.name}`}); return; } } catch (e) { if (e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); toast('If nothing saved, press and hold the picture.');
-  }, 'image/png');
-  $('sheet').hidden = false; $('shX').focus();
+async function sharePost() {
+  const st = S.route.stops[PI.i], btn = $('pShare'); btn.disabled = true; btn.textContent = 'Making…';
+  try {
+    const cv = await postcardImage(PI.i), url = cv.toDataURL('image/png');
+    const b = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    const f = new File([b], `postcard-${cardName(st).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: `Postcard from ${cardName(st)}`}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    $('pop').querySelector('.pnote').innerHTML = `<img src="${url}" alt="Postcard picture" style="width:100%;border-radius:6px;margin-top:4px"><br>Press and hold the picture to save it.`;
+    const a = document.createElement('a'); a.href = url; a.download = f.name; a.click();
+  } catch (e) { toast("Couldn't make the picture. Try again."); }
+  finally { const bb = $('pShare'); if (bb) { bb.disabled = false; bb.textContent = 'Share'; } }
 }
+$('pop').addEventListener('click', e => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'pFlip') return flipPost();
+  if (id === 'pShare') return sharePost();
+  if (id === 'pClose' || e.target.id === 'pop') return closePost();
+  if (e.target.closest('#post')) { const t = Date.now(); if (t - pTap < 380) { pTap = 0; flipPost(); } else pTap = t; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pop').hidden) closePost(); });
 $('shX').addEventListener('click', () => $('sheet').hidden = true);
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').hidden = true; });
-let pcTap = null;
-$('postcards').addEventListener('click', e => {
-  const b = e.target.closest('.pc'); if (!b) return;
-  if (pcTap && pcTap.b === b) { clearTimeout(pcTap.t); pcTap = null; b.classList.toggle('flip'); haptic('light'); return; }
-  if (pcTap) clearTimeout(pcTap.t);
-  pcTap = {b, t: setTimeout(() => { pcTap = null; openCard(+b.dataset.i); }, 300)};
-});
+$('postcards').addEventListener('click', e => { const b = e.target.closest('.pc'); if (b) openPost(+b.dataset.i); });
 $('feed').addEventListener('click', e => {
   const b = e.target.closest('.cheer'); if (!b) return;
   S.cheers[b.dataset.k] = (S.cheers[b.dataset.k] || 0) + 1; haptic('light'); sendCheer(b.dataset.k); render();
