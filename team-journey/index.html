@@ -193,10 +193,10 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 </section>
 <section class="card" aria-labelledby="syncT">
 <h2 id="syncT">Auto sync</h2>
-<div class="hint">iPhone steps can add themselves each time you open Telegram. Android doesn't allow that yet, so type your steps in above. If you sync, don't type the same steps too.</div>
+<div class="hint">Steps can add themselves: on iPhone each time you open Telegram, on Android every couple of hours with the Team Journey Sync app. If you sync, don't type the same steps too.</div>
 <div>
 <div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6385a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></div><div><b>Apple Health</b><div class="hint">iPhone or Apple Watch, through a Shortcut</div></div><button class="btn" id="syncBtn">My link</button></div>
-<div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><div><b>Android</b><div class="hint">Type your steps above, once a day is enough</div></div><span class="soon">Type in</span></div>
+<div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><div><b>Android</b><div class="hint">Health Connect, through the Team Journey Sync app</div></div><button class="btn" id="syncBtnA">My link</button></div>
 </div>
 </section>
 </main>
@@ -646,27 +646,39 @@ function confirmNew(cb) {
   const msg = 'Make a new link? Your old link stops working, so you paste the new one into your Shortcut.';
   if (inTg && tg.showConfirm) tg.showConfirm(msg, ok => ok && cb()); else if (confirm(msg)) cb();
 }
+const APK_URL = 'https://github.com/deepuHub/deepu-life/releases/download/team-journey-sync/team-journey-sync.apk';
+let syncOS = (inTg && tg.platform === 'android') || /Android/i.test(navigator.userAgent) ? 'android' : 'ios';
 async function setupSync(fresh) {
   if (!CONFIG.apiUrl) { toast('This works once your team is live.'); return; }
   let r = await linkCall(fresh ? 'POST' : 'GET');
   if (r && !r.url && !r.hasOld && !fresh) r = await linkCall('POST'); // first time: make one
   if (!r) { toast("Couldn't load your link. Try again."); return; }
-  $('shT').textContent = 'iPhone auto sync';
+  $('shT').textContent = 'Auto sync your steps';
   const box = r.url
     ? `<div class="linkbox" id="myLink">${esc(r.url)}</div><button class="btn" id="copyLink">Copy my link</button>`
     : `<div class="hint" style="margin-bottom:10px">Your current link was made before the app could show it again. It still works. If you need to paste it somewhere, make a new one below.</div>`;
-  $('shB').innerHTML = `<ol class="steps">
+  const tabs = `<div class="layers" id="osTabs" style="margin-bottom:10px"><button data-os="ios" aria-pressed="${syncOS === 'ios'}">iPhone</button><button data-os="android" aria-pressed="${syncOS === 'android'}">Android</button></div>`;
+  const steps = syncOS === 'android' ? `<ol class="steps">
+<li><a href="#" id="getApk">Download Team Journey Sync</a> and install it. If Android asks, allow installs from this app just once.</li>
+<li>Open it and tap <b>Allow steps</b>. In Health Connect, allow Steps and reading in the background.</li>
+<li>Copy your link below, then tap <b>Paste and save</b> in the app. It syncs every couple of hours by itself.</li>
+</ol><div class="hint" style="margin-bottom:10px">Steps come from Health Connect. On Samsung, open Samsung Health, then Settings, then Health Connect, and turn on sharing. Google Fit and Fitbit share by themselves. You can always type steps in too.</div>`
+  : `<ol class="steps">
 <li>${r.shortcutUrl ? '<a href="#" id="getSc">Get the Team Journey Shortcut</a> and add it.' : 'Get the Team Journey Shortcut from the organiser and add it.'}</li>
 <li>When it asks for your link, paste the one below. It's yours alone, so keep it to yourself.</li>
 <li>In Shortcuts, open Automation, tap +, pick App, choose Telegram, tick Is Opened, set Run Immediately, then pick the Team Journey Shortcut.</li>
-</ol>${box}<button class="btn" id="newLink" style="margin-top:8px">Make a new link</button>
+</ol>`;
+  $('shB').innerHTML = `${tabs}${steps}${box}<button class="btn" id="newLink" style="margin-top:8px">Make a new link</button>
 <div class="hint" style="margin-top:8px">A new link replaces this one, and the old one stops working.</div>`;
   if (r.url) $('copyLink').onclick = () => navigator.clipboard?.writeText(r.url).then(() => toast('Link copied'), () => toast('Press and hold the link to copy it'));
   $('newLink').onclick = () => confirmNew(() => setupSync(true));
-  if (r.shortcutUrl) $('getSc').onclick = (e) => { e.preventDefault(); inTg ? tg.openLink(r.shortcutUrl) : window.open(r.shortcutUrl, '_blank'); };
+  $('osTabs').onclick = (e) => { const o = e.target.closest('button')?.dataset.os; if (o && o !== syncOS) { syncOS = o; setupSync(false); } };
+  if ($('getApk')) $('getApk').onclick = (e) => { e.preventDefault(); inTg ? tg.openLink(APK_URL) : window.open(APK_URL, '_blank'); };
+  if (r.shortcutUrl && $('getSc')) $('getSc').onclick = (e) => { e.preventDefault(); inTg ? tg.openLink(r.shortcutUrl) : window.open(r.shortcutUrl, '_blank'); };
   $('sheet').hidden = false;
 }
-$('syncBtn').addEventListener('click', () => setupSync(false));
+$('syncBtn').addEventListener('click', () => { syncOS = 'ios'; setupSync(false); });
+$('syncBtnA').addEventListener('click', () => { syncOS = 'android'; setupSync(false); });
 $('mainBtn').addEventListener('click', onMain);
 $('back').addEventListener('click', () => go('home'));
 
