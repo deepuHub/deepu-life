@@ -125,6 +125,51 @@
   .feed-dot b{flex:1;width:2px;background:var(--border)}
   .feed-body{flex:1;min-width:0;display:flex;align-items:center;gap:.6rem;padding:.6rem 0}
   .grp-h{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:.6rem .3rem .25rem}
+  #views{overflow-x:auto;scrollbar-width:none}
+  #views::-webkit-scrollbar{display:none}
+  #views button{flex:1 0 auto;padding:0 .7rem;white-space:nowrap}
+  /* ── race view ── */
+  .race-sub{font-size:.82rem;color:var(--muted)}
+  .race-ends{display:flex;justify-content:space-between;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);padding:0 2.2rem 0 5.6rem}
+  .lane{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+  .lane-h{width:100%;display:flex;align-items:center;gap:.6rem;min-height:52px;padding:.5rem .6rem;background:transparent;border:0;color:var(--text);text-align:left;font:inherit;cursor:pointer}
+  .lane-h:focus-visible,.pc-front:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+  .lane-who{width:4.4rem;flex-shrink:0;display:flex;flex-direction:column}
+  .lane-who b{font-size:.88rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lane-who small{font-size:.7rem;color:var(--muted)}
+  .track{position:relative;flex:1;height:34px;border-radius:99px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--surface2) 0 18px,var(--done-bg) 18px 36px)}
+  .track .trail{position:absolute;left:0;top:0;bottom:0;background:var(--run-dim);transition:width .6s}
+  .track .flag{position:absolute;right:0;top:0;bottom:0;width:10px;background:repeating-linear-gradient(0deg,var(--text) 0 5px,var(--bg) 5px 10px)}
+  .track .runner{position:absolute;top:3px;width:28px;height:28px;border-radius:99px;color:#0a0f0d;display:flex;align-items:center;justify-content:center;font:700 .8rem 'Space Grotesk',sans-serif;box-shadow:0 0 0 3px var(--bg);transition:left .6s,transform .6s}
+  .place{width:1.6rem;flex-shrink:0;text-align:center;font:600 .78rem 'Space Grotesk',sans-serif;color:var(--muted2)}
+  .lane-body{padding:0 .6rem .6rem;display:flex;flex-direction:column;gap:.3rem}
+  /* ── player cards view ── */
+  .deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+  .pc{height:236px;perspective:900px}
+  .pc-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s}
+  .pc.flipped .pc-in{transform:rotateY(180deg)}
+  .pc-front,.pc-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;border:2px solid var(--border);transition:visibility 0s linear .3s}
+  .pc-front{background:var(--surface);color:var(--text);padding:.75rem;display:flex;flex-direction:column;gap:.5rem;text-align:left;font:inherit;cursor:pointer}
+  .pc-back{background:var(--surface);transform:rotateY(180deg);padding:.6rem;display:flex;flex-direction:column;gap:.25rem;visibility:hidden}
+  .pc.flipped .pc-front{visibility:hidden}
+  .pc.flipped .pc-back{visibility:visible}
+  .pc.gold .pc-front,.pc.gold .pc-back{border-color:#f7c76b}
+  .pc.gold .pc-front{background:linear-gradient(160deg,#2a2414,var(--surface) 70%)}
+  :root[data-theme="light"] .pc.gold .pc-front{background:linear-gradient(160deg,#fff3d6,var(--surface) 70%)}
+  .pc-top{display:flex;justify-content:space-between;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .pc.rising .pc-tag{color:var(--mint)}
+  .pc.gold .pc-tag{color:#c9961c}
+  .pc-art{height:92px;border-radius:12px;color:#0a0f0d;display:flex;align-items:center;justify-content:center;font:700 3rem 'Space Grotesk',sans-serif}
+  .pc-name{font:700 1.1rem 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pips{display:flex;gap:4px}
+  .pips i{flex:1;height:6px;border-radius:99px;background:var(--border)}
+  .pips i.on{background:var(--mint)}
+  .pc-foot{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+  .pc-bh{display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding-left:.25rem}
+  .pc-bh b{font:700 .95rem 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pc-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+  .pc-list .g-main{min-height:44px;font-size:.78rem;line-height:1.3;padding:.25rem .35rem;gap:.5rem;border-radius:10px}
+  .pc-list .box{width:20px;height:20px;border-radius:6px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
@@ -158,6 +203,8 @@
       <button type="button" role="tab" data-view="cards">Cards</button>
       <button type="button" role="tab" data-view="list">All goals</button>
       <button type="button" role="tab" data-view="board">Scoreboard</button>
+      <button type="button" role="tab" data-view="race">Race</button>
+      <button type="button" role="tab" data-view="deck">Players</button>
     </div>
     <div id="people" style="display:flex;flex-direction:column;gap:.8rem"></div>
     <form class="new-friend" id="new-friend" style="margin-top:.8rem">
@@ -203,8 +250,10 @@
    is shared only with its owner.
 
    VIEWS: Cards (one card per friend), All goals (one list with All /
-   To do / Done tabs and friend chips) and Scoreboard (friends ranked
-   by % done, then completed goals with dates, or all goals by friend).
+   To do / Done tabs and friend chips), Scoreboard (friends ranked
+   by % done, then completed goals with dates, or all goals by friend),
+   Race (a lane per friend, runner moves toward the finish flag) and
+   Players (collectible cards that flip to show goals, gold at 100%).
    The chosen view is kept in localStorage under goals-view.
 
    WHAT THIS PAGE WRITES: add (append), edit (goal cell), tick (status
@@ -220,8 +269,9 @@ const API            = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSH
 let tokenClient, accessToken = null;
 let HEADER = [], ROWS = [], SHEET_GID = null;
 let openPerson = null, editing = null, busy = false;
-let view = 'cards', listTab = 'all', listWho = null, sbTab = 'done', sbWho = null;
-try { const v = localStorage.getItem('goals-view'); if (['cards','list','board'].includes(v)) view = v; } catch (_){}
+let view = 'cards', listTab = 'all', listWho = null, sbTab = 'done', sbWho = null, raceOpen = null;
+const flipped = new Set();
+try { const v = localStorage.getItem('goals-view'); if (['cards','list','board','race','deck'].includes(v)) view = v; } catch (_){}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s)
@@ -327,6 +377,8 @@ function render(){
   $('new-friend').hidden = view !== 'cards';
   if (view === 'list'){ $('people').innerHTML = renderList(); return; }
   if (view === 'board'){ $('people').innerHTML = renderBoard(); return; }
+  if (view === 'race'){ $('people').innerHTML = renderRace(); return; }
+  if (view === 'deck'){ $('people').innerHTML = renderDeck(); return; }
 
   $('people').innerHTML = people().map(([name, goals], pi) => {
     const d = goals.filter(g => g.done).length;
@@ -442,6 +494,64 @@ function renderBoard(){
     <div class="sb-ctrl"><div class="seg" role="tablist" aria-label="Show">${tabs}</div>${clear}</div>${body}`;
 }
 
+/* ── race view: a lane per friend, runner moves by share done ───── */
+function stats(){
+  return people().map(([name, gs], i) => {
+    const d = gs.filter(g => g.done).length;
+    return { name, gs, i, d, c: gs.length, pct: gs.length ? Math.round(d * 100 / gs.length) : 0 };
+  });
+}
+function goalRow(g){
+  return `<div class="goal${g.done ? ' done' : ''}">
+    <button class="g-main" type="button" data-act="toggle" data-id="${esc(g.id)}" aria-pressed="${g.done}">
+      <span class="box">${CHECK}</span><span class="g-text">${esc(g.goal)}</span></button></div>`;
+}
+function renderRace(){
+  const st = stats();
+  const ranked = st.slice().sort((a, b) => b.pct - a.pct || b.d - a.d || a.i - b.i);
+  const place = new Map(ranked.map((x, r) => [x.name, r + 1]));
+  const medal = ['#e0a800', '#9aa7a0', '#c0763a'];
+  const lead = ranked.length && ranked[0].d > 0 ? `${esc(ranked[0].name)} is in front.` : 'Nobody has ticked a goal yet.';
+  return `<div class="race-sub">Every goal ticked moves a runner closer to the 13 Dec 2027 flag. ${lead}</div>
+    <div class="race-ends" aria-hidden="true"><span>Start</span><span>Finish</span></div>` +
+    st.map(p => {
+      const pl = place.get(p.name), open = raceOpen === p.name;
+      return `<section class="lane">
+        <button class="lane-h" type="button" data-act="race" data-p="${p.i}" aria-expanded="${open}"
+          aria-label="${esc(p.name)}, ${p.d} of ${p.c} done, place ${pl}">
+          <span class="lane-who"><b>${esc(p.name)}</b><small>${p.d}/${p.c} done</small></span>
+          <span class="track" aria-hidden="true"><span class="trail" style="width:${p.pct}%"></span><span class="flag"></span>
+            <span class="runner" style="left:${p.pct}%;transform:translateX(-${p.pct}%);background:${AV[p.i % AV.length]}">${esc(p.name.charAt(0).toUpperCase())}</span></span>
+          <span class="place" style="${pl <= 3 && p.d ? 'color:' + medal[pl - 1] : ''}">#${pl}</span>
+        </button>
+        ${open ? `<div class="lane-body">${p.gs.map(goalRow).join('')}</div>` : ''}
+      </section>`;
+    }).join('') + `<div class="hint" style="text-align:center">Tap a lane to see and tick that friend's goals</div>`;
+}
+
+/* ── player cards view: flip a card to tick its goals ──────────────── */
+const FLIP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg>';
+function renderDeck(){
+  return `<div class="race-sub">Tap a card to flip it and tick goals. A card turns gold when every goal is done.</div><div class="deck">` +
+    stats().map(p => {
+      const gold = p.c > 0 && p.d === p.c, rising = !gold && p.pct >= 50;
+      const tag = gold ? 'Gold' : rising ? 'Rising' : 'Rookie';
+      const on = flipped.has(p.name);
+      return `<div class="pc${gold ? ' gold' : ''}${rising ? ' rising' : ''}${on ? ' flipped' : ''}"><div class="pc-in">
+        <button class="pc-front" type="button" data-act="flip" data-p="${p.i}" aria-label="${esc(p.name)}, ${p.d} of ${p.c} goals done. Flip to see goals">
+          <span class="pc-top"><span class="pc-tag">${tag}</span><span>#${String(p.i + 1).padStart(2, '0')}</span></span>
+          <span class="pc-art" style="background:${AV[p.i % AV.length]}" aria-hidden="true">${esc(p.name.charAt(0).toUpperCase())}</span>
+          <span class="pc-name">${esc(p.name)}</span>
+          <span class="pips" aria-hidden="true">${p.gs.map(g => `<i class="${g.done ? 'on' : ''}"></i>`).join('')}</span>
+          <span class="pc-foot"><span>${p.d}/${p.c} goals</span><span class="pc-tag">${p.pct}%</span></span>
+        </button>
+        <div class="pc-back">
+          <div class="pc-bh"><b>${esc(p.name)}</b><button class="icon-btn" type="button" data-act="flip" data-p="${p.i}" aria-label="Flip ${esc(p.name)}'s card back">${FLIP}</button></div>
+          <div class="pc-list">${p.gs.map(goalRow).join('')}</div>
+        </div></div></div>`;
+    }).join('') + `</div>`;
+}
+
 /* ── writes ───────────────────────────────────────────────────────── */
 const byId = id => ROWS.find(r => r.id === id);
 
@@ -523,6 +633,15 @@ function wire(){
     if (act === 'sbtab'){ sbTab = b.dataset.k; render(); return; }
     if (act === 'sbwho'){ const n = pick(); sbWho = sbWho === n ? null : n; render(); return; }
     if (act === 'sbclear'){ sbWho = null; render(); return; }
+    if (act === 'race'){ const n = pick(); raceOpen = raceOpen === n ? null : n; render(); return; }
+    if (act === 'flip'){
+      const n = pick(); const was = flipped.has(n);
+      was ? flipped.delete(n) : flipped.add(n);
+      const card = b.closest('.pc');
+      if (card){ card.classList.toggle('flipped', !was); const t = card.querySelector(was ? '.pc-front' : '.pc-back button'); if (t) setTimeout(() => t.focus(), 320); }
+      else render();
+      return;
+    }
     if (act === 'open'){
       const name = people()[+b.dataset.p][0];
       openPerson = openPerson === name ? null : name; editing = null; render();
