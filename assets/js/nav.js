@@ -12,16 +12,15 @@
     { key: 'index',    href: 'index.html',                 icon: '🏠', label: 'Home',          group: 'public' },
     { key: 'run',      href: 'run.html',                    icon: '🏃', label: 'Run',           group: 'public',  desc: 'Race log, pace and timeline' },
     { key: 'read',     href: 'read.html',                   icon: '📚', label: 'Read',          group: 'public',  desc: 'Book list and saved quotes' },
-    { key: 'cycle',    href: 'cycle.html',                  icon: '🚴', label: 'Cycle',         group: 'public',  desc: 'Ride log and training rides' },
     { key: 'todo',     href: 'todo.html',                   icon: '✅', label: 'To-Do',         group: 'public',  desc: 'Checklists, saved on this device' },
     { key: 'tripitems',href: 'trip-items.html',             icon: '✈️', label: 'Trip Items',    group: 'public',  desc: 'Packing checklists — tap to tick off' },
     { key: 'quotes',   href: 'quotes.html',                 icon: '💬', label: 'Quotes',        group: 'public',  desc: 'Quotes worth keeping' },
     { key: 'school',   href: '2026_school.html',            icon: '🏫', label: 'School',        group: 'public',  desc: 'Timings, menu, homework and notices' },
     { key: 'exam',     href: 'exam.html',                   icon: '🧮', label: 'Exams',         group: 'public',  desc: 'Practice tests, auto-scored' },
-    { key: 'marathon', href: 'half-marathon.html',          icon: '🏅', label: 'Half Marathon', group: 'public',  desc: 'Training plan and race countdown' },
     { key: 'food',     href: 'food.html',                   icon: '🍽️', label: 'Food',          group: 'public',  desc: 'Run-day fuel, fish and eating out' },
     { key: 'eats',     href: 'eats.html',                   icon: '🍛', label: 'Eats',          group: 'public',  desc: 'Photo log of everything I ate' },
     { key: 'piepoints',href: 'https://pie-pulse-play.lovable.app', icon: '🥧', label: 'PiePoints', group: 'public',  desc: 'Score tracker, opens in new tab', external: true },
+    { key: 'archive',  href: 'archive.html',                icon: '🗄️', label: 'Archive',       group: 'public',  desc: 'Past pages, kept with their dates' },
     { key: 'kid',      href: 'kid-private.html',            icon: '🎒', label: 'Kid',           group: 'private', desc: 'Report cards and CA results' },
     { key: 'races',    href: 'races-private.html',          icon: '🏅', label: 'Races',         group: 'private', desc: 'Race results, certificates and splits' },
     { key: 'health',   href: 'health-private.html',         icon: '🩺', label: 'Health',        group: 'private', desc: 'Vitals, labs and trend flags' },
@@ -36,6 +35,17 @@
     { key: 'travel',   href: 'travel-private.html',         icon: '🚇', label: 'Travel',        group: 'private', desc: 'Where I went: network, map and calendar' },
     { key: 'embers',   href: 'embers-tides-private.html',   icon: '🔥', label: 'Embers',        group: 'private', desc: 'Coded intake index' },
   ];
+  /* Archived pages: out of the main nav, listed on archive.html (newest
+     first). Each archived page uses <deepu-nav active="archive"> so the
+     Archive link lights up. To archive another page: rename it to
+     name-dd-mon-yyyy.html, leave a redirect stub at the old name, move its
+     LINKS entry here with the date. */
+  const ARCHIVE = [
+    { key: 'marathon', href: 'half-marathon-05-dec-2026.html', icon: '🏅', label: 'Half Marathon', date: '2026-12-05', desc: 'Training plan and countdown for the Pune half marathon' },
+    { key: 'cycle',    href: 'cycling-25-apr-2026.html',       icon: '🚴', label: 'Cycling',       date: '2026-04-25', desc: 'Ride log and the 25 km virtual race training plan' },
+  ];
+  window.DEEPU_ARCHIVE = ARCHIVE;
+
   /* Private links show only once you've signed in on this browser (see
      auth.js). That keeps the nav tidy for visitors; it isn't the lock —
      the private Sheets are shared only with you. */

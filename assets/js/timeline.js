@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════════════
    deepu-life — Cinematic Timeline engine (Knight Lab–style)
-   Shared by index.html (Run/Read/Cycle tabs) and half-marathon.html.
+   Shared by index.html (Run/Read/Cycle tabs) and half-marathon-05-dec-2026.html.
    Pairs with assets/css/timeline.css.
 
    Usage: tlBuild(tabId, items, cfg) where cfg is:

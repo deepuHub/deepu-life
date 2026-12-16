@@ -10,12 +10,12 @@
 
 | Page | What it is | Access |
 |---|---|---|
-| 🏠 Home (`index.html`) | Static launcher: a card for every page (built from `assets/js/nav.js`); Run / Read / Cycle / Half Marathon cards show figures saved in this browser; a visitor tile counts visits by country | Public |
-| 🏃 Run · 📚 Read · 🚴 Cycle (`run.html`, `read.html`, `cycle.html`) | One page per activity: log, stats, cinematic timeline | Public |
+| 🏠 Home (`index.html`) | Static launcher: a card for every page (built from `assets/js/nav.js`); Run / Read cards show figures saved in this browser; a visitor tile counts visits by country | Public |
+| 🏃 Run · 📚 Read (`run.html`, `read.html`) | One page per activity: log, stats, cinematic timeline | Public |
+| 🗄️ Archive (`archive.html`) | Past pages, newest first, with the date each ended (list lives in `ARCHIVE` in `assets/js/nav.js`). Archived so far: 🏅 Half Marathon (`half-marathon-05-dec-2026.html`), 🚴 Cycling (`cycling-25-apr-2026.html`). The old addresses (`half-marathon.html`, `cycle.html`) are redirect stubs | Public |
 | ✅ To-Do (`todo.html`) | Checklists, local-only storage | Public |
 | 💬 Quotes (`quotes.html`) | Saved quotes, reads from a Sheet | Public |
 | 🏫 School (`2026_school.html`) | School timings, food timetable, exam countdown | Public |
-| 🏅 Half Marathon (`half-marathon.html`) | Training plan with live race-day countdown | Public |
 | 🧮 Exams (`exam.html`) | Touch-friendly practice tests, Regular / Harder (Iron Man or Hulk mode, switchable on the picker), reads from a Sheet, auto-scores | Public |
 | 🎒 Kid (`kid-private.html`) | Report cards by grade/term + Continuous Assessment (CA) results, chip navigation | Private — Google Sign-In |
 | 🎁 Gifts (`gifts-private.html`) | December book gifts to friends' kids — one line per person, a column per year; flags repeat authors and kids ageing into early YA | Private — Google Sign-In |
@@ -37,7 +37,7 @@ Private pages render nothing until Google authenticates the one account with acc
 
 ## How it works
 
-**Public tracker** — one shared Google Sheet + one Apps Script web app (`AppScript.gs`), read by `index.html`, `run.html`, `read.html`, `cycle.html`, `quotes.html`, and `half-marathon.html` (shared fetch + helpers in `assets/js/activity.js`):
+**Public tracker** — one shared Google Sheet + one Apps Script web app (`AppScript.gs`), read by `index.html`, `run.html`, `read.html`, `cycling-25-apr-2026.html`, `quotes.html`, and `half-marathon-05-dec-2026.html` (shared fetch + helpers in `assets/js/activity.js`):
 
 ```
 Google Sheets  →  Apps Script Web App (doGet)  →  site fetches JSON
@@ -177,11 +177,14 @@ are added. The Real map tab loads Leaflet from unpkg (with integrity hashes) and
 ```
 deepu-life/
 ├── index.html              ← home: Run/Read/Cycle overview
-├── run.html / read.html / cycle.html ← one page per activity (Runs / Books / Rides tabs)
+├── run.html / read.html     ← one page per activity (Runs / Books tabs)
+├── archive.html             ← archived pages, listed from ARCHIVE in assets/js/nav.js
 ├── todo.html                ← to-do list
 ├── quotes.html               ← saved quotes, reads from a Sheet
 ├── 2026_school.html          ← school timings & food timetable (standalone theme)
-├── half-marathon.html        ← training plan + race countdown
+├── half-marathon-05-dec-2026.html ← archived: training plan + race countdown
+├── cycling-25-apr-2026.html  ← archived: ride log + training plan
+├── half-marathon.html / cycle.html ← redirect stubs to the archived pages
 ├── exam.html                  ← practice tests, hero-themed per test, reads from a Sheet
 ├── health-private.html       ← private health dashboard (Google Sign-In)
 ├── kid-private.html          ← private report-card dashboard (Google Sign-In)

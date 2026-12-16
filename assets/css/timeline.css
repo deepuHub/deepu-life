@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    ★ CINEMATIC TIMELINE — Knight Lab–style ★
-   Shared by index.html (Run/Read/Cycle) and half-marathon.html.
+   Shared by index.html (Run/Read/Cycle) and half-marathon-05-dec-2026.html.
    Pairs with assets/js/timeline.js (tlBuild/tlGoTo/tlPrev/tlNext).
    Every page using this must define --ac per-instance via the
    cfg.color passed into tlBuild(), and a .{tab}-c text-color class

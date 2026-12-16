@@ -10,7 +10,7 @@
  *   Plants → id | name | date | system | status | note
  *   Rides → id | week | date | type | duration | zone | note | dist | status
  *   Plan  → id | week | day | type | target | status | date | note
- *           (status: planned/done/skipped — used by half-marathon.html)
+ *           (status: planned/done/skipped — used by half-marathon-05-dec-2026.html)
  *   Visits → country | count | last_seen
  *           (index.html's visitor tile; created on the first visit)
  *

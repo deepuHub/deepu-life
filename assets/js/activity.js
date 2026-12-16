@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════════════
    deepu-life — shared data + helpers for index.html and the activity
-   pages (run.html, read.html, cycle.html). Everything comes from the
+   pages (run.html, read.html, cycling-25-apr-2026.html). Everything comes from the
    one "deepu-life" Google Sheet via the AppScript.gs web app; there is
    no hardcoded fallback data — if the fetch fails the page says so.
 ═══════════════════════════════════════════════════════════════════ */
