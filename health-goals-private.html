@@ -86,6 +86,45 @@
   .new-friend input{flex:1 1 160px}
   .foot{font-size:.78rem;color:var(--muted2);text-align:center;display:flex;flex-direction:column;gap:.3rem}
   .foot a{color:var(--muted)}
+  /* ── view switch + list + scoreboard ── */
+  .seg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:4px;gap:4px}
+  .seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:600 .88rem 'Inter',sans-serif;cursor:pointer}
+  .seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:var(--mint);color:var(--ink)}
+  .seg button span{opacity:.7;font-weight:500}
+  .seg button:focus-visible,.chip:focus-visible,.sb-row:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+  .chips{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex-shrink:0;min-height:36px;padding:0 .9rem;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 .8rem 'Inter',sans-serif;cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .lrow{display:flex;align-items:center;gap:.75rem;width:100%;min-height:60px;padding:.6rem .75rem;border-radius:16px;border:1px solid var(--border);background:var(--surface2);color:var(--text);text-align:left;font:inherit;cursor:pointer}
+  .lrow.done{background:var(--surface)}
+  .lrow.done .l-text{color:var(--muted);text-decoration:line-through}
+  .lrow:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+  .av{width:34px;height:34px;flex-shrink:0;border-radius:11px;color:#0a0f0d;display:flex;align-items:center;justify-content:center;font:700 .95rem 'Space Grotesk',sans-serif}
+  .l-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:.15rem}
+  .l-text{font-size:.95rem;overflow-wrap:anywhere}
+  .l-meta{font-size:.75rem;color:var(--muted)}
+  .lrow .box svg{opacity:0}
+  .lrow.done .box{background:var(--mint)}
+  .lrow.done .box svg{opacity:1}
+  .empty{padding:2rem 1rem;text-align:center;color:var(--muted);font-size:.9rem}
+  .board{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:.8rem 1rem;display:flex;flex-direction:column;gap:.35rem}
+  .sb-row{display:flex;align-items:center;gap:.6rem;min-height:40px;padding:.2rem .4rem;border-radius:10px;border:0;background:transparent;color:var(--text);text-align:left;font:inherit;cursor:pointer;width:100%}
+  .sb-row[aria-pressed="true"]{background:var(--done-bg)}
+  .sb-rank{width:1.2rem;font:500 .8rem 'Space Grotesk',sans-serif;color:var(--muted)}
+  .sb-name{width:6rem;font-size:.9rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sb-bar{flex:1;height:8px;border-radius:99px;background:var(--border);overflow:hidden}
+  .sb-bar i{display:block;height:100%;border-radius:99px;background:var(--mint)}
+  .sb-frac{width:2.4rem;text-align:right;font:500 .8rem 'Space Grotesk',sans-serif;color:var(--muted)}
+  .hint{font-size:.75rem;color:var(--muted2);padding:.2rem .4rem 0}
+  .sb-ctrl{display:flex;gap:.6rem;align-items:center}
+  .sb-ctrl .seg{flex:1}
+  .feed-item{display:flex;gap:.8rem}
+  .feed-dot{display:flex;flex-direction:column;align-items:center;width:14px}
+  .feed-dot i{width:12px;height:12px;margin-top:1.1rem;border-radius:99px;background:var(--mint)}
+  .feed-dot b{flex:1;width:2px;background:var(--border)}
+  .feed-body{flex:1;min-width:0;display:flex;align-items:center;gap:.6rem;padding:.6rem 0}
+  .grp-h{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:.6rem .3rem .25rem}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
@@ -115,6 +154,11 @@
   </div>
 
   <main id="main" hidden>
+    <div class="seg" role="tablist" aria-label="View" id="views" style="margin-bottom:.9rem">
+      <button type="button" role="tab" data-view="cards">Cards</button>
+      <button type="button" role="tab" data-view="list">All goals</button>
+      <button type="button" role="tab" data-view="board">Scoreboard</button>
+    </div>
     <div id="people" style="display:flex;flex-direction:column;gap:.8rem"></div>
     <form class="new-friend" id="new-friend" style="margin-top:.8rem">
       <h2>Add a friend</h2>
@@ -158,6 +202,11 @@
    No goal or name lives in this file — the repo is public, the Sheet
    is shared only with its owner.
 
+   VIEWS: Cards (one card per friend), All goals (one list with All /
+   To do / Done tabs and friend chips) and Scoreboard (friends ranked
+   by % done, then completed goals with dates, or all goals by friend).
+   The chosen view is kept in localStorage under goals-view.
+
    WHAT THIS PAGE WRITES: add (append), edit (goal cell), tick (status
    + done_on), delete (removes the row). All writes are RAW.
 ═══════════════════════════════════════════════════════════════════ */
@@ -171,6 +220,8 @@ const API            = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSH
 let tokenClient, accessToken = null;
 let HEADER = [], ROWS = [], SHEET_GID = null;
 let openPerson = null, editing = null, busy = false;
+let view = 'cards', listTab = 'all', listWho = null, sbTab = 'done', sbWho = null;
+try { const v = localStorage.getItem('goals-view'); if (['cards','list','board'].includes(v)) view = v; } catch (_){}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s)
@@ -241,7 +292,7 @@ async function load(){
   const at = (r, n) => { const i = HEADER.indexOf(n); return i > -1 && r[i] != null ? String(r[i]).trim() : ''; };
   ROWS = rows.slice(1).map((r, i) => ({
     id: at(r,'id'), person: at(r,'person'), goal: at(r,'goal'),
-    done: at(r,'status').toLowerCase() === 'done', row: i + 2,
+    done: at(r,'status').toLowerCase() === 'done', doneOn: at(r,'done_on'), row: i + 2,
   })).filter(r => r.person && r.goal);
 }
 
@@ -271,6 +322,11 @@ function render(){
   const pct = total ? Math.round(done * 100 / total) : 0;
   $('bar').style.width = pct + '%';
   $('bar-wrap').setAttribute('aria-label', `Overall progress ${pct}%`);
+
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  $('new-friend').hidden = view !== 'cards';
+  if (view === 'list'){ $('people').innerHTML = renderList(); return; }
+  if (view === 'board'){ $('people').innerHTML = renderBoard(); return; }
 
   $('people').innerHTML = people().map(([name, goals], pi) => {
     const d = goals.filter(g => g.done).length;
@@ -309,6 +365,79 @@ function render(){
   }).join('');
 
   if (editing){ const el = $('ed-' + editing); if (el){ el.focus(); el.select(); } }
+}
+
+/* ── all-goals list view ──────────────────────────────────────────── */
+const AV = ['#5ee6a8','#8fd3ff','#f7c76b','#f0a274','#c4a8ff','#7ee0d2','#ffb3c7','#b9e86b'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function niceDate(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : '';
+}
+function chipRow(act, who){
+  const names = people().map(p => p[0]);
+  return `<div class="chips" role="group" aria-label="Friend">` +
+    [`<button class="chip" type="button" data-act="${act}" data-p="-1" aria-pressed="${who === null}">Everyone</button>`]
+      .concat(names.map((n, i) => `<button class="chip" type="button" data-act="${act}" data-p="${i}" aria-pressed="${who === n}">${esc(n)}</button>`))
+      .join('') + `</div>`;
+}
+function goalButton(g, ci){
+  const meta = g.done ? `${esc(g.person)} · done${g.doneOn ? ' ' + esc(niceDate(g.doneOn)) : ''}` : `${esc(g.person)} · open`;
+  return `<button class="lrow${g.done ? ' done' : ''}" type="button" data-act="toggle" data-id="${esc(g.id)}" aria-pressed="${g.done}">
+      <span class="av" style="background:${AV[ci % AV.length]}" aria-hidden="true">${esc(g.person.charAt(0).toUpperCase())}</span>
+      <span class="l-body"><span class="l-text">${esc(g.goal)}</span><span class="l-meta">${meta}</span></span>
+      <span class="box">${CHECK}</span></button>`;
+}
+function renderList(){
+  const names = people().map(p => p[0]);
+  if (listWho !== null && !names.includes(listWho)) listWho = null;
+  const mine = ROWS.filter(g => listWho === null || g.person === listWho);
+  const n = { all: mine.length, open: mine.filter(g => !g.done).length, done: mine.filter(g => g.done).length };
+  let shown = mine.filter(g => listTab === 'all' || (listTab === 'done' ? g.done : !g.done));
+  if (listTab === 'all') shown = shown.slice().sort((a, b) => a.done - b.done);
+  if (listTab === 'done') shown = shown.slice().sort((a, b) => (b.doneOn || '').localeCompare(a.doneOn || ''));
+  const tabs = [['all','All'],['open','To do'],['done','Done']].map(([k, l]) =>
+    `<button type="button" role="tab" data-act="ltab" data-k="${k}" aria-selected="${listTab === k}">${l} <span>${n[k]}</span></button>`).join('');
+  return `<div class="seg" role="tablist" aria-label="Show">${tabs}</div>${chipRow('lwho', listWho)}` +
+    (shown.length ? shown.map(g => goalButton(g, names.indexOf(g.person))).join('')
+      : `<div class="empty">${listTab === 'done' ? 'Nothing ticked off here yet.' : 'Nothing here.'}</div>`) +
+    `<div class="hint" style="text-align:center">Tap a goal to tick it off or reopen it</div>`;
+}
+
+/* ── scoreboard view ──────────────────────────────────────────────── */
+function renderBoard(){
+  const ppl = people();
+  if (sbWho !== null && !ppl.some(p => p[0] === sbWho)) sbWho = null;
+  const ranked = ppl.map(([name, gs], i) => {
+    const d = gs.filter(g => g.done).length;
+    return { name, i, d, c: gs.length, pct: gs.length ? Math.round(d * 100 / gs.length) : 0 };
+  }).sort((a, b) => b.pct - a.pct || b.d - a.d);
+  const board = ranked.map((p, r) => `
+    <button class="sb-row" type="button" data-act="sbwho" data-p="${p.i}" aria-pressed="${sbWho === p.name}">
+      <span class="sb-rank">${r + 1}</span><span class="sb-name">${esc(p.name)}</span>
+      <span class="sb-bar" aria-hidden="true"><i style="width:${p.pct}%"></i></span>
+      <span class="sb-frac">${p.d}/${p.c}</span></button>`).join('');
+  const tabs = [['done','Completed'],['all','All goals']].map(([k, l]) =>
+    `<button type="button" role="tab" data-act="sbtab" data-k="${k}" aria-selected="${sbTab === k}">${l}</button>`).join('');
+  const clear = sbWho !== null ? `<button class="btn ghost" type="button" data-act="sbclear" aria-label="Show everyone">${esc(sbWho)} ✕</button>` : '';
+  let body;
+  if (sbTab === 'done'){
+    const feed = ROWS.filter(g => g.done && (sbWho === null || g.person === sbWho))
+      .sort((a, b) => (b.doneOn || '').localeCompare(a.doneOn || ''));
+    body = feed.length ? feed.map(g => `
+      <div class="feed-item"><div class="feed-dot" aria-hidden="true"><i></i><b></b></div>
+        <div class="feed-body"><div class="l-body"><span class="l-text">${esc(g.goal)}</span>
+          <span class="l-meta">${esc(g.person)}${g.doneOn ? ' · done ' + esc(niceDate(g.doneOn)) : ''}</span></div>
+          <button class="btn ghost" type="button" data-act="toggle" data-id="${esc(g.id)}" aria-label="Reopen ${esc(g.goal)}">Undo</button></div></div>`).join('')
+      : `<div class="empty">No goals ticked off yet. Switch to All goals to tick one.</div>`;
+  } else {
+    body = ppl.filter(([n]) => sbWho === null || n === sbWho).map(([n, gs], i) => {
+      const ci = ppl.findIndex(p => p[0] === n);
+      return `<div class="grp-h">${esc(n)} · ${gs.filter(g => g.done).length}/${gs.length}</div>` + gs.map(g => goalButton(g, ci)).join('');
+    }).join('');
+  }
+  return `<div class="board">${board}<div class="hint">Tap a name to see only their goals</div></div>
+    <div class="sb-ctrl"><div class="seg" role="tablist" aria-label="Show">${tabs}</div>${clear}</div>${body}`;
 }
 
 /* ── writes ───────────────────────────────────────────────────────── */
@@ -353,7 +482,7 @@ async function toggle(id){
   const cells = [{ range: `${colOf('status')}${r.row}`, value: done ? 'done' : 'open' }];
   if (HEADER.includes('done_on')) cells.push({ range: `${colOf('done_on')}${r.row}`, value: done ? ymd(new Date()) : '' });
   await batch(cells);
-  r.done = done;
+  r.done = done; r.doneOn = done ? ymd(new Date()) : '';
 }
 
 async function saveEdit(id, text){
@@ -386,11 +515,17 @@ function wire(){
     const b = e.target.closest('button[data-act]');
     if (!b) return;
     const act = b.dataset.act, id = b.dataset.id;
+    const pick = () => { const i = +b.dataset.p; return i < 0 ? null : people()[i][0]; };
+    if (act === 'ltab'){ listTab = b.dataset.k; render(); return; }
+    if (act === 'lwho'){ listWho = pick(); render(); return; }
+    if (act === 'sbtab'){ sbTab = b.dataset.k; render(); return; }
+    if (act === 'sbwho'){ const n = pick(); sbWho = sbWho === n ? null : n; render(); return; }
+    if (act === 'sbclear'){ sbWho = null; render(); return; }
     if (act === 'open'){
       const name = people()[+b.dataset.p][0];
       openPerson = openPerson === name ? null : name; editing = null; render();
     } else if (act === 'toggle'){
-      const r = byId(id); if (r){ r.done = !r.done; render(); r.done = !r.done; }   // instant feedback
+      const r = byId(id); if (r){ const o = r.doneOn; r.done = !r.done; r.doneOn = r.done ? ymd(new Date()) : ''; render(); r.done = !r.done; r.doneOn = o; }   // instant feedback
       run(() => toggle(id));
     } else if (act === 'edit'){
       editing = id; render();
@@ -417,6 +552,13 @@ function wire(){
   });
   list.addEventListener('keydown', e => {
     if (e.key === 'Escape' && editing){ editing = null; render(); }
+  });
+  $('views').addEventListener('click', e => {
+    const b = e.target.closest('button[data-view]');
+    if (!b) return;
+    view = b.dataset.view; editing = null;
+    try { localStorage.setItem('goals-view', view); } catch (_){}
+    render();
   });
   $('new-friend').addEventListener('submit', e => {
     e.preventDefault();

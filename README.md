@@ -19,7 +19,7 @@
 | 🧮 Exams (`exam.html`) | Touch-friendly practice tests, Regular / Harder (Iron Man or Hulk mode, switchable on the picker), reads from a Sheet, auto-scores | Public |
 | 🎒 Kid (`kid-private.html`) | Report cards by grade/term + Continuous Assessment (CA) results, chip navigation | Private — Google Sign-In |
 | 🎁 Gifts (`gifts-private.html`) | December book gifts to friends' kids — one line per person, a column per year; flags repeat authors and kids ageing into early YA | Private — Google Sign-In |
-| 🎯 Health Goals (`health-goals-private.html`) | Friends' health goals for Dec 2027 — a card per friend with a progress ring; add, edit, tick off or delete goals | Private — Google Sign-In |
+| 🎯 Health Goals (`health-goals-private.html`) | Friends' health goals for Dec 2027 — a card per friend with a progress ring, plus an All goals list (All / To do / Done) and a Scoreboard view; add, edit, tick off or delete goals | Private — Google Sign-In |
 | 🩺 Health (`health-private.html`) | Vitals, lab panels, trend flags, action plan | Private — Google Sign-In |
 | 🎓 BEd Results (`results-private.html`) | Semester results, subject-by-subject | Private — Google Sign-In |
 | 🏅 Races (`races-private.html`) | Race log with chip times, official splits, and certificate/result PDFs (kept in a private Drive folder, never in this repo) | Private — Google Sign-In |
