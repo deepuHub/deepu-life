@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "app.teamjourney.sync"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "app.teamjourney.sync"
         minSdk = 26

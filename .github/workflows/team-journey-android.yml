@@ -20,14 +20,14 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.14.3"
       - name: Build APK
         working-directory: team-journey/android
         run: |
           set -o pipefail
           gradle --no-daemon assembleDebug 2>&1 | tee build.log || {
             # surface the errors as annotations so they show on the commit
-            grep -E "^e: |What went wrong|error:|> " build.log | head -20 | while IFS= read -r l; do echo "::error::$l"; done
+            grep -E -A3 "^e: |What went wrong|error:|issues were found|Dependency |requires" build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           }
       - name: Publish to the team-journey-sync release
