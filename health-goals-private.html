@@ -193,7 +193,7 @@
      id       G-01… — stable handle; the page finds a row by it before
               any edit or delete, so a sheet edited by hand stays safe.
      person   the friend's name. A person's card is every row with that
-              name, in sheet order.
+              name, in sheet order; friends are shown A to Z.
      goal     the goal in a few words.
      status   open | done.
      added    YYYY-MM-DD the goal was added.
@@ -307,7 +307,7 @@ const colOf = n => colLetter(HEADER.indexOf(n));
 function people(){
   const map = new Map();
   ROWS.forEach(r => { if (!map.has(r.person)) map.set(r.person, []); map.get(r.person).push(r); });
-  return [...map.entries()];
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], undefined, { sensitivity: 'base' }));
 }
 
 const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
@@ -394,7 +394,9 @@ function renderList(){
   const mine = ROWS.filter(g => listWho === null || g.person === listWho);
   const n = { all: mine.length, open: mine.filter(g => !g.done).length, done: mine.filter(g => g.done).length };
   let shown = mine.filter(g => listTab === 'all' || (listTab === 'done' ? g.done : !g.done));
-  if (listTab === 'all') shown = shown.slice().sort((a, b) => a.done - b.done);
+  const pos = n => names.indexOf(n);
+  shown = shown.slice().sort((a, b) => pos(a.person) - pos(b.person));
+  if (listTab === 'all') shown.sort((a, b) => a.done - b.done);
   if (listTab === 'done') shown = shown.slice().sort((a, b) => (b.doneOn || '').localeCompare(a.doneOn || ''));
   const tabs = [['all','All'],['open','To do'],['done','Done']].map(([k, l]) =>
     `<button type="button" role="tab" data-act="ltab" data-k="${k}" aria-selected="${listTab === k}">${l} <span>${n[k]}</span></button>`).join('');
@@ -411,7 +413,7 @@ function renderBoard(){
   const ranked = ppl.map(([name, gs], i) => {
     const d = gs.filter(g => g.done).length;
     return { name, i, d, c: gs.length, pct: gs.length ? Math.round(d * 100 / gs.length) : 0 };
-  }).sort((a, b) => b.pct - a.pct || b.d - a.d);
+  }).sort((a, b) => b.pct - a.pct || b.d - a.d || a.i - b.i);
   const board = ranked.map((p, r) => `
     <button class="sb-row" type="button" data-act="sbwho" data-p="${p.i}" aria-pressed="${sbWho === p.name}">
       <span class="sb-rank">${r + 1}</span><span class="sb-name">${esc(p.name)}</span>
