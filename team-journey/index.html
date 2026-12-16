@@ -157,7 +157,7 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 <h2 id="syncT">Auto sync</h2>
 <div class="hint">iPhone steps can add themselves each time you open Telegram. Android doesn't allow that yet, so type your steps in above. If you sync, don't type the same steps too.</div>
 <div>
-<div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6385a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></div><div><b>Apple Health</b><div class="hint">iPhone or Apple Watch, through a Shortcut</div></div><button class="btn" id="syncBtn">Set up</button></div>
+<div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6385a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></div><div><b>Apple Health</b><div class="hint">iPhone or Apple Watch, through a Shortcut</div></div><button class="btn" id="syncBtn">My link</button></div>
 <div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><div><b>Android</b><div class="hint">Type your steps above, once a day is enough</div></div><span class="soon">Type in</span></div>
 </div>
 </section>
@@ -411,23 +411,35 @@ $('nudge').addEventListener('click', () => {
   if (inTg) tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(text));
   else { navigator.clipboard?.writeText(text).then(() => toast('Nudge copied. Paste it in the group.'), () => toast(text)); }
 });
-async function setupSync() {
+async function linkCall(method) {
+  try { const res = await fetch(CONFIG.apiUrl + '/sync-link', {method, headers:{'X-Telegram-Init-Data': inTg ? tg.initData : ''}}); if (res.ok) return await res.json(); } catch (e) {}
+  return null;
+}
+function confirmNew(cb) {
+  const msg = 'Make a new link? Your old link stops working, so you paste the new one into your Shortcut.';
+  if (inTg && tg.showConfirm) tg.showConfirm(msg, ok => ok && cb()); else if (confirm(msg)) cb();
+}
+async function setupSync(fresh) {
   if (!CONFIG.apiUrl) { toast('This works once your team is live.'); return; }
-  let r = null;
-  try { const res = await fetch(CONFIG.apiUrl + '/sync-link', {method:'POST', headers:{'X-Telegram-Init-Data': inTg ? tg.initData : ''}}); if (res.ok) r = await res.json(); } catch (e) {}
-  if (!r || !r.url) { toast("Couldn't make your link. Try again."); return; }
-  $('shT').textContent = 'Set up iPhone auto sync';
+  let r = await linkCall(fresh ? 'POST' : 'GET');
+  if (r && !r.url && !r.hasOld && !fresh) r = await linkCall('POST'); // first time: make one
+  if (!r) { toast("Couldn't load your link. Try again."); return; }
+  $('shT').textContent = 'iPhone auto sync';
+  const box = r.url
+    ? `<div class="linkbox" id="myLink">${esc(r.url)}</div><button class="btn" id="copyLink">Copy my link</button>`
+    : `<div class="hint" style="margin-bottom:10px">Your current link was made before the app could show it again. It still works. If you need to paste it somewhere, make a new one below.</div>`;
   $('shB').innerHTML = `<ol class="steps">
 <li>${r.shortcutUrl ? '<a href="#" id="getSc">Get the Team Journey Shortcut</a> and add it.' : 'Get the Team Journey Shortcut from the organiser and add it.'}</li>
 <li>When it asks for your link, paste the one below. It's yours alone, so keep it to yourself.</li>
 <li>In Shortcuts, open Automation, tap +, pick App, choose Telegram, tick Is Opened, set Run Immediately, then pick the Team Journey Shortcut.</li>
-</ol><div class="linkbox" id="myLink">${esc(r.url)}</div><button class="btn" id="copyLink">Copy my link</button>
-<div class="hint" style="margin-top:8px">Tapping Set up again makes a new link, and the old one stops working.</div>`;
-  $('copyLink').onclick = () => navigator.clipboard?.writeText(r.url).then(() => toast('Link copied'), () => toast('Press and hold the link to copy it'));
+</ol>${box}<button class="btn" id="newLink" style="margin-top:8px">Make a new link</button>
+<div class="hint" style="margin-top:8px">A new link replaces this one, and the old one stops working.</div>`;
+  if (r.url) $('copyLink').onclick = () => navigator.clipboard?.writeText(r.url).then(() => toast('Link copied'), () => toast('Press and hold the link to copy it'));
+  $('newLink').onclick = () => confirmNew(() => setupSync(true));
   if (r.shortcutUrl) $('getSc').onclick = (e) => { e.preventDefault(); inTg ? tg.openLink(r.shortcutUrl) : window.open(r.shortcutUrl, '_blank'); };
   $('sheet').hidden = false;
 }
-$('syncBtn').addEventListener('click', setupSync);
+$('syncBtn').addEventListener('click', () => setupSync(false));
 $('mainBtn').addEventListener('click', onMain);
 $('back').addEventListener('click', () => go('home'));
 
