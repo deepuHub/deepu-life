@@ -170,6 +170,23 @@
   .pc-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
   .pc-list .g-main{min-height:44px;font-size:.78rem;line-height:1.3;padding:.25rem .35rem;gap:.5rem;border-radius:10px}
   .pc-list .box{width:20px;height:20px;border-radius:6px}
+  /* ── medals view ── */
+  .med-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+  .med{display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:.55rem .3rem;min-height:44px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+  .med:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+  .med img{width:100%;max-width:92px;height:auto;aspect-ratio:240/300;display:block}
+  .med.locked img{opacity:.75}
+  .med small{font-size:.72rem;line-height:1.25;color:var(--muted);text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .med.earned{border-color:#8a6416}
+  .med.earned small{color:var(--text)}
+  .md-back{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:1rem}
+  .md{width:100%;max-width:360px;max-height:100%;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:1.1rem 1rem 1rem;display:flex;flex-direction:column;align-items:center;gap:.55rem;text-align:center}
+  .md h2{margin:0;font:700 1.3rem 'Space Grotesk',sans-serif}
+  .md img{width:216px;height:270px;display:block}
+  .md-goal{font-weight:600}
+  .md-sub,.md-msg{font-size:.82rem;color:var(--muted)}
+  .md-btns{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;width:100%}
+  .md-btns .btn{min-height:44px;flex:1 1 30%}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
@@ -205,6 +222,7 @@
       <button type="button" role="tab" data-view="board">Scoreboard</button>
       <button type="button" role="tab" data-view="race">Race</button>
       <button type="button" role="tab" data-view="deck">Players</button>
+      <button type="button" role="tab" data-view="medals">Medals</button>
     </div>
     <div id="people" style="display:flex;flex-direction:column;gap:.8rem"></div>
     <form class="new-friend" id="new-friend" style="margin-top:.8rem">
@@ -222,6 +240,21 @@
   <div class="foot" id="foot" hidden>
     <span>Saved to your private Google Sheet · <a id="sheet-link" href="#" target="_blank" rel="noopener">Open sheet</a></span>
     <span class="sync-note" id="sync-note" role="status"></span>
+  </div>
+</div>
+
+<div class="md-back" id="md" hidden>
+  <div class="md" role="dialog" aria-modal="true" aria-labelledby="md-title">
+    <h2 id="md-title">Medal</h2>
+    <img id="md-img" alt="" width="216" height="270">
+    <div class="md-goal" id="md-goal"></div>
+    <div class="md-sub" id="md-sub"></div>
+    <div class="md-btns">
+      <button class="btn" type="button" id="md-share">Share</button>
+      <button class="btn ghost" type="button" id="md-save">Save image</button>
+      <button class="btn ghost" type="button" id="md-close">Close</button>
+    </div>
+    <div class="md-msg" id="md-msg" role="status"></div>
   </div>
 </div>
 
@@ -253,7 +286,10 @@
    To do / Done tabs and friend chips), Scoreboard (friends ranked
    by % done, then completed goals with dates, or all goals by friend),
    Race (a lane per friend, runner moves toward the finish flag) and
-   Players (collectible cards that flip to show goals, gold at 100%).
+   Players (collectible cards that flip to show goals, gold at 100%)
+   and Medals (an emblem medal per goal: grey and locked while open,
+   gold once ticked off; earned ones can be shared or saved as a
+   2400 × 2400 PNG, drawn in the browser).
    The chosen view is kept in localStorage under goals-view.
 
    WHAT THIS PAGE WRITES: add (append), edit (goal cell), tick (status
@@ -271,7 +307,7 @@ let HEADER = [], ROWS = [], SHEET_GID = null;
 let openPerson = null, editing = null, busy = false;
 let view = 'cards', listTab = 'all', listWho = null, sbTab = 'done', sbWho = null, raceOpen = null;
 const flipped = new Set();
-try { const v = localStorage.getItem('goals-view'); if (['cards','list','board','race','deck'].includes(v)) view = v; } catch (_){}
+try { const v = localStorage.getItem('goals-view'); if (['cards','list','board','race','deck','medals'].includes(v)) view = v; } catch (_){}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s)
@@ -379,6 +415,7 @@ function render(){
   if (view === 'board'){ $('people').innerHTML = renderBoard(); return; }
   if (view === 'race'){ $('people').innerHTML = renderRace(); return; }
   if (view === 'deck'){ $('people').innerHTML = renderDeck(); return; }
+  if (view === 'medals'){ $('people').innerHTML = renderMedals(); return; }
 
   $('people').innerHTML = people().map(([name, goals], pi) => {
     const d = goals.filter(g => g.done).length;
@@ -552,6 +589,178 @@ function renderDeck(){
     }).join('') + `</div>`;
 }
 
+/* ── medals view: one emblem medal per goal ───────────────────────────
+   Grey and locked while a goal is open; gold, with the friend's colour,
+   once it is ticked off. The goal is engraved on the rim, the name sits
+   on a scroll and the done date is on the bottom rim. An earned medal
+   can be shared or saved as a 2400 × 2400 PNG. The emblem is picked
+   from words in the goal; anything else gets a star. */
+const EMB = {
+  run: '<g fill="none" stroke="S" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="58" cy="16" r="8" fill="S" stroke="none"/><path d="M54 30 L46 56 L30 68 M46 56 L60 72 L54 92 M51 38 L66 48 L78 42 M51 38 L36 47 L26 41"/></g>',
+  heart: '<path d="M50 88 C18 66 8 46 16 31 C24 17 43 19 50 33 C57 19 76 17 84 31 C92 46 82 66 50 88 Z" fill="S"/><path d="M14 54 L33 54 L39 42 L47 68 L55 30 L61 54 L86 54" fill="none" stroke="K" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  cross: '<path d="M38 10 H62 V38 H90 V62 H62 V90 H38 V62 H10 V38 H38 Z" fill="S"/><path d="M46 20 H54 V46 H80 V54 H54 V80 H46 V54 H20 V46 H46 Z" fill="K" opacity=".45"/>',
+  moon: '<path d="M60 8 A42 42 0 1 0 92 66 A34 34 0 1 1 60 8 Z" fill="S"/><path d="M78 20 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 Z" fill="S"/><circle cx="90" cy="46" r="3" fill="S"/>',
+  bolt: '<path d="M58 4 L20 56 L46 56 L36 96 L80 38 L54 38 Z" fill="S"/><path d="M52 18 L32 50 L50 50" fill="none" stroke="K" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>',
+  leaf: '<path d="M50 94 V48" fill="none" stroke="S" stroke-width="7" stroke-linecap="round"/><path d="M50 56 C50 30 30 16 8 18 C8 44 26 58 50 56 Z" fill="S"/><path d="M50 46 C50 20 70 6 92 8 C92 34 74 48 50 46 Z" fill="S"/><path d="M16 26 C28 34 38 42 46 52 M84 16 C72 24 62 32 54 42" fill="none" stroke="K" stroke-width="3" stroke-linecap="round" opacity=".45"/>',
+  bike: '<g fill="none" stroke="S" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="66" r="18"/><circle cx="76" cy="66" r="18"/><path d="M24 66 L42 36 L66 36 L76 66 M42 36 L54 66 L66 36 M38 26 H50 M64 36 L60 24 H70"/></g>',
+  swim: '<g fill="none" stroke="S" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 62 C18 54 26 54 36 62 C46 70 54 70 64 62 C74 54 82 54 92 62 M8 82 C18 74 26 74 36 82 C46 90 54 90 64 82 C74 74 82 74 92 82 M30 50 L50 30 L68 40"/></g><circle cx="74" cy="26" r="8" fill="S"/>',
+  steps: '<ellipse cx="34" cy="62" rx="13" ry="20" fill="S"/><ellipse cx="66" cy="38" rx="13" ry="20" fill="S"/><circle cx="26" cy="34" r="4" fill="S"/><circle cx="36" cy="32" r="4" fill="S"/><circle cx="45" cy="36" r="4" fill="S"/><circle cx="58" cy="10" r="4" fill="S"/><circle cx="68" cy="8" r="4" fill="S"/><circle cx="77" cy="12" r="4" fill="S"/>',
+  star: '<path d="M50 6 L62 36 L94 38 L69 58 L78 90 L50 72 L22 90 L31 58 L6 38 L38 36 Z" fill="S"/><path d="M50 22 L57 40 L76 41" fill="none" stroke="K" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".4"/>'
+};
+const KINDS = [
+  ['moon', /sleep|insomnia|\bnap\b|\bbed\b/],
+  ['cross', /doctor|physio|dentist|clinic|knee|back pain|pain|injur|surgery|ortho/],
+  ['heart', /check-?up|heart|\bbp\b|blood|cholesterol|\becg\b|test|scan|health/],
+  ['run', /\brun|marathon|\b(5|10|21|42)\s?k\b|jog|sprint/],
+  ['bike', /cycl|bike|biking|\bride\b/],
+  ['swim', /swim|pool/],
+  ['steps', /step|walk|hike|trek|climb/],
+  ['bolt', /hiit|box|gym|workout|strength|lift|weights|cult|train|crossfit|push-?up|plank|exercise/],
+  ['leaf', /sugar|diet|eat|food|veg|fruit|weight|\bkg\b|water|drink|alcohol|smok|junk|fast/]
+];
+const kindOf = goal => { const t = String(goal).toLowerCase(); const k = KINDS.find(([, re]) => re.test(t)); return k ? k[0] : 'star'; };
+const embed = (kind, S, K) => EMB[kind].split('"S"').join(`"${S}"`).split('"K"').join(`"${K}"`);
+const GOLD   = { s: ['#fff3c4', '#e2b64c', '#8a6416', '#e2b64c', '#fff3c4'], L: '#fff3c4', M: '#e2b64c', D: '#8a6416', ink: '#4a3305' };
+const LOCKED = { s: ['#5d6762', '#3a423e', '#1f2522', '#3a423e', '#5d6762'], L: '#6d7772', M: '#4a524e', D: '#1f2522', ink: '#a8b4ad' };
+const DEADLINE_TXT = 'BY 13 DEC 2027';
+let medWho = null, medalOpen = null, medalWasEarned = false;
+
+function medalSvg(g, ci, opts = {}){
+  const won = g.done, f = won ? GOLD : LOCKED, color = won ? AV[ci % AV.length] : '#2c3a33';
+  const grad = (id, st, x2, y2) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${x2}" y2="${y2}">` +
+    st.map((c, i) => `<stop offset="${(i / (st.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('') + '</linearGradient>';
+  const FONT = 'font-family="Helvetica, Arial, sans-serif" font-weight="700"';
+  let goal = String(g.goal).toUpperCase();
+  if (goal.length > 50) goal = goal.slice(0, 48).trim() + '…';
+  const gfs = Math.max(7.5, Math.min(13, (350 / goal.length - 1.2) / 0.72)).toFixed(1);
+  const name = String(g.person).toUpperCase();
+  const nfs = Math.max(7, Math.min(12, (118 / name.length - 2.5) / 0.72)).toFixed(1);
+  const bottom = won ? (niceDate(g.doneOn) || 'DONE').toUpperCase() : DEADLINE_TXT;
+  let lines = '';
+  for (let k = 0; k < 96; k++){
+    const a = (k / 96) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    lines += `<line x1="${(120 + 88 * c).toFixed(1)}" y1="${(180 + 88 * s).toFixed(1)}" x2="${(120 + 104 * c).toFixed(1)}" y2="${(180 + 104 * s).toFixed(1)}"/>`;
+  }
+  const kind = kindOf(g.goal);
+  const sheen = won && opts.shine ? `<g clip-path="url(#c)"><rect x="-80" y="-40" width="50" height="380" fill="#fff" opacity=".28" transform="rotate(20)"><animate attributeName="x" values="-120;320;320" keyTimes="0;.55;1" dur="3.6s" repeatCount="indefinite"/></rect></g>` : '';
+  const lock = won ? '' : `<g transform="translate(166 118)"><circle cx="12" cy="12" r="15" fill="#121a16" stroke="${f.M}" stroke-width="2"/><rect x="5" y="11" width="14" height="10" rx="2" fill="${f.ink}"/><path d="M8 11 V8 a4 4 0 0 1 8 0 V11" fill="none" stroke="${f.ink}" stroke-width="2.2"/></g>`;
+  const w = opts.w || 240, h = opts.h || 300;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" width="${w}" height="${h}"><defs>` +
+    grad('m', f.s, 240, 300) + grad('e', [f.L, f.M, f.D], 100, 100) +
+    `<radialGradient id="en" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="${color}"/><stop offset=".55" stop-color="#14201a"/><stop offset="1" stop-color="#05080a"/></radialGradient>` +
+    '<clipPath id="c"><circle cx="120" cy="180" r="108"/></clipPath>' +
+    '<path id="top" d="M 35.7 219.3 A 93 93 0 1 1 204.3 219.3"/><path id="bot" d="M 63.8 260.3 A 98 98 0 0 0 176.2 260.3"/><path id="scr" d="M 60 222 Q 120 240 180 222"/></defs>' +
+    `<polygon points="72,0 110,0 132,108 100,112" fill="${won ? color : '#3a423e'}"/><polygon points="86,0 96,0 118,110 108,111" fill="${won ? '#f4f7f5' : '#59625d'}" opacity=".9"/>` +
+    `<polygon points="130,0 168,0 140,112 108,108" fill="${won ? color : '#3a423e'}" opacity=".78"/><polygon points="144,0 154,0 128,111 118,110" fill="${won ? '#f4f7f5' : '#59625d'}" opacity=".75"/>` +
+    '<rect x="96" y="96" width="48" height="16" rx="4" fill="url(#m)"/>' +
+    '<circle cx="122" cy="184" r="108" fill="#000" opacity=".35"/>' +
+    `<circle cx="120" cy="180" r="108" fill="url(#m)" stroke="${f.D}" stroke-width="2"/>` +
+    `<g stroke="${f.D}" stroke-width="1" opacity=".45">${lines}</g>` +
+    `<circle cx="120" cy="180" r="86" fill="none" stroke="${f.L}" stroke-width="2"/>` +
+    `<text ${FONT} font-size="${gfs}" letter-spacing="1.2" fill="${f.ink}"><textPath href="#top" startOffset="50%" text-anchor="middle">${esc(goal)}</textPath></text>` +
+    `<text ${FONT} font-size="${won ? 10 : 9}" letter-spacing="1.5" fill="${f.ink}"><textPath href="#bot" startOffset="50%" text-anchor="middle">${esc(bottom)}</textPath></text>` +
+    `<circle cx="120" cy="180" r="80" fill="url(#en)" stroke="${f.D}" stroke-width="3"/>` +
+    `<circle cx="120" cy="180" r="74" fill="none" stroke="${f.M}" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/>` +
+    `<g transform="translate(86 126) scale(.72)" opacity=".55">${embed(kind, '#000', '#000')}</g>` +
+    `<g transform="translate(84 122) scale(.72)">${embed(kind, 'url(#e)', '#05080a')}</g>` +
+    '<path d="M 50 206 Q 120 226 190 206 L 196 214 L 190 222 Q 120 242 50 222 L 44 214 Z" fill="#000" opacity=".35" transform="translate(1 3)"/>' +
+    `<path d="M 50 206 Q 120 226 190 206 L 196 214 L 190 222 Q 120 242 50 222 L 44 214 Z" fill="url(#m)" stroke="${f.D}" stroke-width="1.5"/>` +
+    `<text ${FONT} font-size="${nfs}" letter-spacing="2.5" fill="${f.ink}"><textPath href="#scr" startOffset="50%" text-anchor="middle">${esc(name)}</textPath></text>` +
+    lock + sheen + '</svg>';
+}
+const svgUri = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+const ciOf = name => people().findIndex(p => p[0] === name);
+const stillPref = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function renderMedals(){
+  const ppl = people();
+  if (medWho !== null && !ppl.some(p => p[0] === medWho)) medWho = null;
+  const won = ROWS.filter(g => g.done).length;
+  const body = ppl.map(([name, gs], ci) => {
+    if (medWho !== null && name !== medWho) return '';
+    const list = gs.slice().sort((a, b) => b.done - a.done);
+    const d = gs.filter(g => g.done).length;
+    return `<div class="grp-h">${esc(name)} · ${d} of ${gs.length} earned</div><div class="med-grid">` +
+      list.map(g => `<button class="med ${g.done ? 'earned' : 'locked'}" type="button" data-act="medal" data-id="${esc(g.id)}"
+          aria-label="${esc(g.goal)}, ${g.done ? 'medal earned' + (g.doneOn ? ' ' + esc(niceDate(g.doneOn)) : '') : 'locked until done'}">
+          <img src="${svgUri(medalSvg(g, ci))}" alt="" width="240" height="300" loading="lazy">
+          <small>${esc(g.goal)}</small></button>`).join('') + '</div>';
+  }).join('');
+  return `<div class="race-sub">Every goal has a medal waiting. It turns gold the day the goal is ticked off. ${won} of ${ROWS.length} earned so far.</div>
+    ${chipRow('mwho', medWho)}${body}<div class="hint" style="text-align:center">Tap a medal to see it big, share it or save it</div>`;
+}
+
+function openMedal(id, fresh){
+  const g = byId(id); if (!g) return;
+  medalOpen = id; medalWasEarned = !!fresh;
+  const ci = ciOf(g.person);
+  const when = g.doneOn ? niceDate(g.doneOn) : '';
+  $('md-title').textContent = g.done ? (fresh ? `${g.person} earned a medal!` : `${g.person}'s medal`) : 'Medal locked';
+  $('md-img').src = svgUri(medalSvg(g, ci, { shine: !stillPref() }));
+  $('md-img').alt = g.done ? `Gold medal for ${g.person}: ${g.goal}${when ? ', done ' + when : ''}` : `Locked medal for ${g.person}: ${g.goal}`;
+  $('md-goal').textContent = g.goal;
+  $('md-sub').textContent = g.done ? `Earned by ${g.person}${when ? ' on ' + when : ''}` : `It turns gold when ${g.person} ticks this goal off, by 13 Dec 2027.`;
+  $('md-share').hidden = !g.done; $('md-save').hidden = !g.done;
+  $('md-msg').textContent = '';
+  $('md').hidden = false;
+  (g.done ? $('md-share') : $('md-close')).focus();
+}
+function closeMedal(){
+  $('md').hidden = true;
+  const back = medalOpen && document.querySelector(`.med[data-id="${CSS.escape(medalOpen)}"]`);
+  medalOpen = null;
+  if (back) back.focus();
+}
+
+/* Draw the medal on a 2400 × 2400 canvas and return a PNG file. */
+function medalFile(g){
+  return new Promise((resolve, reject) => {
+    const SIZE = 2400, W = 1760, H = 2200;
+    const svg = medalSvg(g, ciOf(g.person), { w: W, h: H });
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = SIZE; cv.height = SIZE;
+      const cx = cv.getContext('2d');
+      const bg = cx.createRadialGradient(SIZE / 2, SIZE * .4, 0, SIZE / 2, SIZE * .4, SIZE * .75);
+      bg.addColorStop(0, '#1b2c23'); bg.addColorStop(1, '#0a0f0d');
+      cx.fillStyle = bg; cx.fillRect(0, 0, SIZE, SIZE);
+      cx.drawImage(img, (SIZE - W) / 2, (SIZE - H) / 2, W, H);
+      URL.revokeObjectURL(url);
+      cv.toBlob(b => {
+        if (!b) return reject(new Error('could not make the image'));
+        const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+        resolve(new File([b], `medal-${slug(g.person)}-${slug(g.goal)}.png`, { type: 'image/png' }));
+      }, 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('could not draw the medal')); };
+    img.src = url;
+  });
+}
+function download(file){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function shareMedal(save){
+  const g = byId(medalOpen); if (!g || !g.done) return;
+  $('md-msg').textContent = 'Making the image…';
+  try {
+    const file = await medalFile(g);
+    const text = `${g.person} earned a medal: ${g.goal}${g.doneOn ? ' (' + niceDate(g.doneOn) + ')' : ''}`;
+    if (!save && navigator.canShare && navigator.canShare({ files: [file] })){
+      await navigator.share({ files: [file], title: 'Health goal medal', text });
+      $('md-msg').textContent = '';
+    } else {
+      download(file);
+      $('md-msg').textContent = save ? 'Saved a 2400 × 2400 image.' : 'Sharing isn’t available here, so the image was saved instead.';
+    }
+  } catch (e){
+    $('md-msg').textContent = e && e.name === 'AbortError' ? '' : 'Could not make the image: ' + (e.message || e);
+  }
+}
+
 /* ── writes ───────────────────────────────────────────────────────── */
 const byId = id => ROWS.find(r => r.id === id);
 
@@ -633,6 +842,8 @@ function wire(){
     if (act === 'sbtab'){ sbTab = b.dataset.k; render(); return; }
     if (act === 'sbwho'){ const n = pick(); sbWho = sbWho === n ? null : n; render(); return; }
     if (act === 'sbclear'){ sbWho = null; render(); return; }
+    if (act === 'mwho'){ medWho = pick(); render(); return; }
+    if (act === 'medal'){ openMedal(id, false); return; }
     if (act === 'race'){ const n = pick(); raceOpen = raceOpen === n ? null : n; render(); return; }
     if (act === 'flip'){
       const n = pick(); const was = flipped.has(n);
@@ -646,8 +857,9 @@ function wire(){
       const name = people()[+b.dataset.p][0];
       openPerson = openPerson === name ? null : name; editing = null; render();
     } else if (act === 'toggle'){
-      const r = byId(id); if (r){ const o = r.doneOn; r.done = !r.done; r.doneOn = r.done ? ymd(new Date()) : ''; render(); r.done = !r.done; r.doneOn = o; }   // instant feedback
-      run(() => toggle(id));
+      const r = byId(id), opening = r && !r.done;
+      if (r){ const o = r.doneOn; r.done = !r.done; r.doneOn = r.done ? ymd(new Date()) : ''; render(); r.done = !r.done; r.doneOn = o; }   // instant feedback
+      run(() => toggle(id)).then(() => { const g = byId(id); if (opening && g && g.done) openMedal(id, true); });
     } else if (act === 'edit'){
       editing = id; render();
     } else if (act === 'cancel'){
@@ -680,6 +892,20 @@ function wire(){
     view = b.dataset.view; editing = null;
     try { localStorage.setItem('goals-view', view); } catch (_){}
     render();
+  });
+  $('md-close').addEventListener('click', closeMedal);
+  $('md-share').addEventListener('click', () => shareMedal(false));
+  $('md-save').addEventListener('click', () => shareMedal(true));
+  $('md').addEventListener('click', e => { if (e.target === $('md')) closeMedal(); });
+  document.addEventListener('keydown', e => {
+    if ($('md').hidden) return;
+    if (e.key === 'Escape') closeMedal();
+    if (e.key === 'Tab'){
+      const f = [...$('md').querySelectorAll('button')].filter(b => !b.hidden);
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0){ e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1){ e.preventDefault(); f[0].focus(); }
+    }
   });
   $('new-friend').addEventListener('submit', e => {
     e.preventDefault();
