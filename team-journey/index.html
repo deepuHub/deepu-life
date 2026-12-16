@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
 :root{color-scheme:light;--_bg:#f1f1f4;--_card:#ffffff;--_ink:#000000;--_hint:#6d7277;--_acc:#2481cc;--_acc-ink:#ffffff;--_link:#2481cc;--soft:#eaf3fb;--line:#e3e3e8;--road:#c9d3dc;--land:#eef5fb;--sea:#d7eaf7;--warm-soft:#fdf0e4;--warm-ink:#9a4a05;--ok:#2ea44f;--warm:#e8770e;--bg:var(--tg-theme-secondary-bg-color,var(--_bg));--card:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,var(--_card)));--ink:var(--tg-theme-text-color,var(--_ink));--hint:var(--tg-theme-hint-color,var(--_hint));--acc:var(--tg-theme-button-color,var(--_acc));--acc-ink:var(--tg-theme-button-text-color,var(--_acc-ink));--link:var(--tg-theme-link-color,var(--_link))}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--_bg:#181818;--_card:#212121;--_ink:#ffffff;--_hint:#aaaaaa;--_acc:#6ab2f2;--_acc-ink:#0b1a2a;--_link:#6ab2f2;--soft:#253445;--line:#2f2f2f;--road:#3a3f46;--land:#1d2630;--sea:#203648;--warm-soft:#3a2a1b;--warm-ink:#f2b27a;--ok:#3fbf6a}}
@@ -57,6 +59,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .item{display:flex;gap:10px;align-items:center}
 .item .av{width:32px;height:32px;font-size:13px;flex:none}
 .item div{flex:1;font-size:13px}
+#map[hidden]{display:none}
+#lmap{height:260px;border-radius:12px;overflow:hidden;z-index:0}
+.layers{display:flex;gap:6px}
+.layers button{flex:1;border:0;border-radius:999px;padding:7px 0;font:600 13px Inter,system-ui,sans-serif;background:var(--soft);color:var(--ink)}
+.layers button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+.lstop{font:600 11px Inter,system-ui,sans-serif;background:var(--card);color:var(--ink);border:0;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:2px 6px}
+.lstop:before{display:none}
 .mem{display:flex;flex-direction:column;gap:10px}
 .mem .item div{min-width:0}
 .mem .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
@@ -91,6 +100,8 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 
 <section class="card" aria-labelledby="mapT">
 <h2 id="mapT" hidden>Route</h2>
+<div id="lmap" hidden role="img" aria-label="Route map"></div>
+<div class="layers" id="layers" hidden><button data-l="street" aria-pressed="true">Street</button><button data-l="terrain" aria-pressed="false">Terrain</button><button data-l="sat" aria-pressed="false">Satellite</button></div>
 <svg id="map" viewBox="0 0 360 200" role="img" aria-label="Route map">
 <rect width="360" height="200" rx="12" fill="var(--land)"/>
 <path d="M300 200C310 150 340 120 360 110V200Z" fill="var(--sea)"/>
@@ -255,6 +266,59 @@ function compute(s) {
   return {total, done, per, todayPer, dayNo, streak, todayAll, next, today};
 }
 
+// ---------- real map (Leaflet + OpenStreetMap), used when the route has a road path ----------
+let LM = null;
+const TILES = {
+  street: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'}],
+  terrain: ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: 'Map data &copy; OpenStreetMap contributors, SRTM | Style &copy; OpenTopoMap (CC-BY-SA)'}],
+  sat: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'}]
+};
+function along(path, km) {
+  // point on the road path at a given km (path km scaled to the route total)
+  let tot = 0; const seg = [];
+  for (let i = 1; i < path.length; i++) { const d = hav(path[i-1], path[i]); seg.push(d); tot += d; }
+  let want = Math.max(0, Math.min(1, km / S.route.total)) * tot, i = 0;
+  const done = [path[0]];
+  while (i < seg.length && want > seg[i]) { want -= seg[i]; i++; done.push(path[i]); }
+  if (i >= seg.length) return {pt: path[path.length - 1], done: path};
+  const f = seg[i] ? want / seg[i] : 0, a = path[i], b = path[i + 1];
+  const pt = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  done.push(pt); return {pt, done};
+}
+function hav(a, b) { const t = Math.PI / 180, dLa = (b[0]-a[0])*t, dLo = (b[1]-a[1])*t; const h = Math.sin(dLa/2)**2 + Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dLo/2)**2; return 12742 * Math.asin(Math.sqrt(h)); }
+function drawRealMap() {
+  const path = S.route.path;
+  if (!path || path.length < 2 || !window.L) return false;
+  $('map').hidden = true; $('lmap').hidden = false; $('layers').hidden = false;
+  if (!LM) {
+    const m = L.map('lmap', {zoomControl: false, attributionControl: true, scrollWheelZoom: false});
+    LM = {m, layers: {}, cur: null};
+    for (const k in TILES) LM.layers[k] = L.tileLayer(TILES[k][0], TILES[k][1]);
+    LM.layers.street.addTo(m); LM.cur = 'street';
+    LM.road = L.polyline(path, {color: '#8a96a3', weight: 6, opacity: .7}).addTo(m);
+    LM.done = L.polyline([], {color: getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#2481cc', weight: 6}).addTo(m);
+    LM.stops = L.layerGroup().addTo(m);
+    LM.me = L.circleMarker(path[0], {radius: 9, color: '#fff', weight: 3, fillColor: '#e8770e', fillOpacity: 1}).addTo(m);
+    m.fitBounds(LM.road.getBounds(), {padding: [18, 18]});
+    $('layers').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || b.dataset.l === LM.cur) return;
+      m.removeLayer(LM.layers[LM.cur]); LM.layers[b.dataset.l].addTo(m); LM.cur = b.dataset.l;
+      $('layers').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); haptic('light');
+    });
+  }
+  const a = along(path, C.done);
+  LM.done.setLatLngs(a.done); LM.me.setLatLng(a.pt);
+  LM.me.bindTooltip(`We are here: ${fmt(C.done)} km`, {direction: 'top', offset: [0, -8]});
+  LM.stops.clearLayers();
+  S.route.stops.forEach(st => {
+    const ll = st.lat != null ? [st.lat, st.lng] : along(path, st.km).pt, reached = C.done >= st.km;
+    L.circleMarker(ll, {radius: 6, color: reached ? '#2481cc' : '#8a96a3', weight: 3, fillColor: '#fff', fillOpacity: 1}).addTo(LM.stops)
+      .bindTooltip(st.name, {permanent: st.km === 0 || st.km === S.route.total, direction: 'right', className: 'lstop', offset: [6, 0]});
+  });
+  setTimeout(() => LM.m.invalidateSize(), 50);
+  return true;
+}
+
 // ---------- render ----------
 let S, C, view = 'home';
 const routeEl = $('route');
@@ -274,10 +338,11 @@ function render() {
   $('stops').innerHTML = S.route.stops.map(st => {
     const p = pointAt(st.km / R), reached = C.done >= st.km, last = st.km === R;
     const dot = last ? `<circle cx="${p.x}" cy="${p.y}" r="9" fill="var(--warm)"/>` : `<circle cx="${p.x}" cy="${p.y}" r="7" fill="#fff" stroke="${reached ? 'var(--acc)' : '#8a96a3'}" stroke-width="3"/>`;
-    return dot + `<text x="${p.x}" y="${p.y + st.ly}" font-size="11" font-weight="${last ? 700 : 500}" fill="var(--ink)" text-anchor="middle">${esc(st.name)}</text>`;
+    return dot + `<text x="${p.x}" y="${p.y + (st.ly ?? 20)}" font-size="11" font-weight="${last ? 700 : 500}" fill="var(--ink)" text-anchor="middle">${esc(st.name)}</text>`;
   }).join('');
   const mp = pointAt(C.done / R);
   $('marker').setAttribute('transform', `translate(${mp.x} ${mp.y})`);
+  drawRealMap();
 
   // ring
   let off = 0, ring = `<circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"/>`;
