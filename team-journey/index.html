@@ -53,14 +53,27 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .av.idle{background:var(--line)!important;color:var(--hint)}
 .cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px}
 .pc{flex:none;width:150px;scroll-snap-align:start;border:0;border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;background:var(--soft);min-height:110px}
-.pc.locked{background:var(--line);color:var(--hint)}
 .pc b{font-size:15px}
 .feed{display:flex;flex-direction:column;gap:10px}
 .item{display:flex;gap:10px;align-items:center}
 .item .av{width:32px;height:32px;font-size:13px;flex:none}
 .item div{flex:1;font-size:13px}
-#map[hidden]{display:none}
-#lmap{height:260px;border-radius:12px;overflow:hidden;z-index:0}
+#lmap{height:240px;border-radius:12px;overflow:hidden;z-index:0}
+.mapbox{display:flex;flex-direction:column;gap:8px}
+.maptop{display:flex;gap:8px;align-items:center}.maptop .layers{flex:1}
+.mbtn{border:0;border-radius:999px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;background:var(--soft);color:var(--ink)}
+.mapbox.full{position:fixed;inset:0;z-index:60;background:var(--card);padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+.mapbox.full #lmap{flex:1;height:auto}
+.pc{position:relative;perspective:700px;touch-action:manipulation;padding:0;background:none;min-height:150px;width:170px}
+.pc .in{position:absolute;inset:0;transition:transform .5s;transform-style:preserve-3d}
+.pc.flip .in{transform:rotateY(180deg)}
+.pc .f,.pc .bk{position:absolute;inset:0;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;text-align:left}
+.pc .f{color:#fff;justify-content:flex-end;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.pc .f b{font-size:17px;line-height:1.15}
+.pc .bk{background:var(--card);color:var(--ink);border:1px solid var(--line);transform:rotateY(180deg);font-size:12px;gap:3px}
+.pc.locked .f{filter:grayscale(1);opacity:.55}
+.pc .stamp{position:absolute;top:10px;right:10px;width:34px;height:40px;border:2px dashed rgba(255,255,255,.8);border-radius:4px;font:700 9px Inter,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}
+.pcbig{width:100%;border-radius:14px;display:block;margin-bottom:10px}
 .layers{display:flex;gap:6px}
 .layers button{flex:1;border:0;border-radius:999px;padding:7px 0;font:600 13px Inter,system-ui,sans-serif;background:var(--soft);color:var(--ink)}
 .layers button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
@@ -100,17 +113,10 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 
 <section class="card" aria-labelledby="mapT">
 <h2 id="mapT" hidden>Route</h2>
-<div id="lmap" hidden role="img" aria-label="Route map"></div>
-<div class="layers" id="layers" hidden><button data-l="street" aria-pressed="true">Street</button><button data-l="terrain" aria-pressed="false">Terrain</button><button data-l="sat" aria-pressed="false">Satellite</button></div>
-<svg id="map" viewBox="0 0 360 200" role="img" aria-label="Route map">
-<rect width="360" height="200" rx="12" fill="var(--land)"/>
-<path d="M300 200C310 150 340 120 360 110V200Z" fill="var(--sea)"/>
-<path id="route" d="M24 176Q62 178 100 150T205 128T285 70T336 28" fill="none" stroke="var(--road)" stroke-width="10" stroke-linecap="round"/>
-<path id="done" d="M24 176Q62 178 100 150T205 128T285 70T336 28" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
-<path d="M24 176Q62 178 100 150T205 128T285 70T336 28" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 6" opacity=".7"/>
-<g id="stops"></g>
-<g id="marker"><circle r="16" fill="var(--warm)" opacity=".2"/><circle r="11" fill="var(--warm)" stroke="#fff" stroke-width="3"/></g>
-</svg>
+<div class="mapbox" id="mapbox">
+<div class="maptop"><div class="layers" id="layers"><button data-l="street" aria-pressed="true">Street</button><button data-l="terrain" aria-pressed="false">Terrain</button><button data-l="sat" aria-pressed="false">Satellite</button></div><button class="mbtn" id="mapExp" aria-label="Expand map">Expand</button></div>
+<div id="lmap" role="img" aria-label="Route map"></div>
+</div>
 <div class="row" style="align-items:flex-end">
 <div><div class="big" id="kms"></div><div class="hint" id="pct"></div></div>
 <div class="badge" id="next"></div>
@@ -287,42 +293,54 @@ function along(path, km) {
 }
 function hav(a, b) { const t = Math.PI / 180, dLa = (b[0]-a[0])*t, dLo = (b[1]-a[1])*t; const h = Math.sin(dLa/2)**2 + Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dLo/2)**2; return 12742 * Math.asin(Math.sqrt(h)); }
 function drawRealMap() {
-  const path = S.route.path;
-  if (!path || path.length < 2 || !window.L) return false;
-  $('map').hidden = true; $('lmap').hidden = false; $('layers').hidden = false;
+  if (!window.L) return false;
+  const path = S.route.path && S.route.path.length > 1 ? S.route.path : null;
+  const stopLL = st => st.lat != null ? [st.lat, st.lng] : (path ? along(path, st.km).pt : null);
   if (!LM) {
-    const m = L.map('lmap', {zoomControl: false, attributionControl: true, scrollWheelZoom: false});
-    LM = {m, layers: {}, cur: null};
+    const m = L.map('lmap', {zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: false, touchZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false});
+    LM = {m, layers: {}, cur: 'street', zc: L.control.zoom({position: 'bottomright'})};
     for (const k in TILES) LM.layers[k] = L.tileLayer(TILES[k][0], TILES[k][1]);
-    LM.layers.street.addTo(m); LM.cur = 'street';
-    LM.road = L.polyline(path, {color: '#8a96a3', weight: 6, opacity: .7}).addTo(m);
+    LM.layers.street.addTo(m);
+    LM.road = L.polyline(path || [], {color: '#8a96a3', weight: 6, opacity: .7}).addTo(m);
     LM.done = L.polyline([], {color: getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#2481cc', weight: 6}).addTo(m);
     LM.stops = L.layerGroup().addTo(m);
-    LM.me = L.circleMarker(path[0], {radius: 9, color: '#fff', weight: 3, fillColor: '#e8770e', fillOpacity: 1}).addTo(m);
-    m.fitBounds(LM.road.getBounds(), {padding: [18, 18]});
+    LM.me = L.circleMarker([0, 0], {radius: 9, color: '#fff', weight: 3, fillColor: '#e8770e', fillOpacity: 1}).addTo(m);
+    const pts = path || S.route.stops.map(stopLL).filter(Boolean);
+    if (pts.length) m.fitBounds(L.latLngBounds(pts), {padding: [18, 18]});
+    LM.fit = () => pts.length && m.fitBounds(L.latLngBounds(pts), {padding: [18, 18]});
     $('layers').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || b.dataset.l === LM.cur) return;
       m.removeLayer(LM.layers[LM.cur]); LM.layers[b.dataset.l].addTo(m); LM.cur = b.dataset.l;
       $('layers').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); haptic('light');
     });
+    m.on('click', () => { if (!LM.full) setMapFull(true); });
+    $('mapExp').addEventListener('click', () => setMapFull(!LM.full));
   }
-  const a = along(path, C.done);
-  LM.done.setLatLngs(a.done); LM.me.setLatLng(a.pt);
+  if (path) { const a = along(path, C.done); LM.done.setLatLngs(a.done); LM.me.setLatLng(a.pt); }
+  else { const p0 = stopLL(S.route.stops[0]); if (p0) LM.me.setLatLng(p0); }
   LM.me.bindTooltip(`We are here: ${fmt(C.done)} km`, {direction: 'top', offset: [0, -8]});
   LM.stops.clearLayers();
   S.route.stops.forEach(st => {
-    const ll = st.lat != null ? [st.lat, st.lng] : along(path, st.km).pt, reached = C.done >= st.km;
+    const ll = stopLL(st); if (!ll) return; const reached = C.done >= st.km;
     L.circleMarker(ll, {radius: 6, color: reached ? '#2481cc' : '#8a96a3', weight: 3, fillColor: '#fff', fillOpacity: 1}).addTo(LM.stops)
       .bindTooltip(st.name, {permanent: st.km === 0 || st.km === S.route.total, direction: 'right', className: 'lstop', offset: [6, 0]});
   });
   setTimeout(() => LM.m.invalidateSize(), 50);
   return true;
 }
+function setMapFull(on) {
+  if (!LM) return; LM.full = on; const m = LM.m;
+  $('mapbox').classList.toggle('full', on); $('mapExp').textContent = on ? 'Close' : 'Expand';
+  $('mapExp').setAttribute('aria-label', on ? 'Close full map' : 'Expand map');
+  ['dragging', 'touchZoom', 'doubleClickZoom', 'boxZoom', 'keyboard'].forEach(h => on ? m[h].enable() : m[h].disable());
+  on ? LM.zc.addTo(m) : LM.zc.remove();
+  document.body.style.overflow = on ? 'hidden' : '';
+  try { if (inTg) on ? tg.disableVerticalSwipes() : tg.enableVerticalSwipes(); } catch (e) {}
+  setTimeout(() => { m.invalidateSize(); if (!on) LM.fit(); }, 60); haptic('light');
+}
 
 // ---------- render ----------
 let S, C, view = 'home';
-const routeEl = $('route');
-function pointAt(frac) { const L = routeEl.getTotalLength(); return routeEl.getPointAtLength(Math.max(0, Math.min(1, frac)) * L); }
 
 function render() {
   C = compute(S);
@@ -333,15 +351,7 @@ function render() {
   $('kms').innerHTML = `${esc(fmt(C.done))} <small>of ${esc(R)} km</small>`;
   $('pct').textContent = `${Math.round(C.done / R * 100)}% done, together`;
   $('next').textContent = C.next ? `${C.next.name} in ${fmt(C.next.km - C.done)} km` : 'We made it';
-  $('done').setAttribute('stroke-dasharray', `${C.done / R * 100} 100`);
-  $('map').setAttribute('aria-label', `Route map: the team has covered ${fmt(C.done)} of ${R} km` + (C.next ? `, next stop ${C.next.name}` : ''));
-  $('stops').innerHTML = S.route.stops.map(st => {
-    const p = pointAt(st.km / R), reached = C.done >= st.km, last = st.km === R;
-    const dot = last ? `<circle cx="${p.x}" cy="${p.y}" r="9" fill="var(--warm)"/>` : `<circle cx="${p.x}" cy="${p.y}" r="7" fill="#fff" stroke="${reached ? 'var(--acc)' : '#8a96a3'}" stroke-width="3"/>`;
-    return dot + `<text x="${p.x}" y="${p.y + (st.ly ?? 20)}" font-size="11" font-weight="${last ? 700 : 500}" fill="var(--ink)" text-anchor="middle">${esc(st.name)}</text>`;
-  }).join('');
-  const mp = pointAt(C.done / R);
-  $('marker').setAttribute('transform', `translate(${mp.x} ${mp.y})`);
+  $('lmap').setAttribute('aria-label', `Route map: the team has covered ${fmt(C.done)} of ${R} km` + (C.next ? `, next stop ${C.next.name}` : ''));
   drawRealMap();
 
   // ring
@@ -382,8 +392,11 @@ function render() {
 
   // postcards
   $('postcards').innerHTML = S.route.stops.slice(1).map((st, i) => {
-    const open = C.done >= st.km;
-    return `<button class="pc ${open ? '' : 'locked'}" data-i="${i + 1}"><span class="eyebrow">${open ? 'Unlocked' : esc(fmt(st.km - C.done)) + ' km to go'}</span><b>${esc(st.name)}</b><span style="font-size:12px">${open ? 'Tap to open' : 'Locked'}</span></button>`;
+    const open = C.done >= st.km, r = open ? reachedInfo(st) : null;
+    const back = open
+      ? `<b>${esc(st.name)}</b><span>Reached ${esc(r.date)}</span><span>Day ${r.day} of the journey</span><span>${esc(fmt(st.km))} km from ${esc(S.route.stops[0].name)}</span><span class="hint">With ${esc(r.names)}</span>`
+      : `<b>${esc(st.name)}</b><span>${esc(fmt(st.km - C.done))} km to go</span><span class="hint">${esc(fmt(st.km))} km from ${esc(S.route.stops[0].name)}</span>`;
+    return `<button class="pc ${open ? '' : 'locked'}" data-i="${i + 1}" aria-label="${esc(st.name)} postcard, ${open ? 'unlocked' : 'locked'}. Double tap to flip"><span class="in"><span class="f" style="background:${pcArt(i + 1)}"><span class="stamp">${open ? esc(String(Math.round(st.km))) + '<br>KM' : 'LOCKED'}</span><span class="eyebrow" style="color:#fff">${open ? 'Postcard' : esc(fmt(st.km - C.done)) + ' km to go'}</span><b>${esc(st.name)}</b></span><span class="bk">${back}</span></span></button>`;
   }).join('');
 
   // feed
@@ -457,15 +470,64 @@ function onMain() { view === 'home' ? go('add') : submit(); }
 function haptic(t) { try { if (!inTg) return; t === 'selection' ? tg.HapticFeedback.selectionChanged() : t === 'success' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred('light'); } catch (e) {} }
 let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2600); }
 
+const PC_ART = [['#f0883e','#d6385a'],['#2f9e8f','#2481cc'],['#8a5cd6','#d6385a'],['#e0a526','#e8770e'],['#3a8fd9','#38b2ac'],['#6f9e3a','#2f9e8f'],['#c2457a','#8a5cd6'],['#2481cc','#1f4f8a']];
+function pcCols(i) { return PC_ART[i % PC_ART.length]; }
+function pcArt(i) { const [a, b] = pcCols(i); return `linear-gradient(135deg, ${a}, ${b})`; }
+function reachedInfo(st) {
+  // the moment the team total first crossed this stop, and who had walked by then
+  const es = [...S.entries].sort((a, b) => a.at - b.at); let cum = 0, at = null; const who = new Set();
+  for (const e of es) { cum += e.km; who.add(e.member); if (cum >= st.km) { at = e.at; break; } }
+  at = at ?? Date.now();
+  const names = S.members.filter(m => who.has(m.id)).map(m => m.name.split(' ')[0]);
+  const day = Math.floor((new Date(at).setHours(0,0,0,0) - new Date(S.team.start + 'T00:00:00')) / 864e5) + 1;
+  return {at, day, date: new Date(at).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}), names: names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.slice(-1) : (names[0] || 'the team')};
+}
+function wrap(ctx, text, x, y, maxW, lh) {
+  const words = String(text).split(' '); let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, y); y += lh; line = w; } else line = t; }
+  if (line) ctx.fillText(line, x, y); return y + lh;
+}
+function postcardImage(i) {
+  const st = S.route.stops[i], r = reachedInfo(st), [c1, c2] = pcCols(i);
+  const W = 1200, H = 800, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.12)'; for (let k = 0; k < 6; k++) { x.beginPath(); x.arc(W - 120 - k * 70, 120 + k * 40, 160 - k * 20, 0, 7); x.fill(); }
+  x.strokeStyle = 'rgba(255,255,255,.85)'; x.setLineDash([10, 8]); x.lineWidth = 4; x.strokeRect(W - 190, 50, 130, 150); x.setLineDash([]);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 56px Inter, system-ui, sans-serif'; x.fillText(String(Math.round(st.km)), W - 125, 128); x.font = '700 24px Inter, sans-serif'; x.fillText('KM', W - 125, 165);
+  x.textAlign = 'left'; x.font = '600 30px Inter, sans-serif'; x.fillText('GREETINGS FROM', 70, 110);
+  x.font = '800 92px Inter, system-ui, sans-serif'; let y = wrap(x, st.name, 70, 220, W - 340, 100);
+  x.font = '500 34px Inter, sans-serif'; y = wrap(x, st.fact || '', 70, y + 10, W - 160, 46);
+  x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, H - 170, W, 170); x.fillStyle = '#fff';
+  x.font = '700 34px Inter, sans-serif'; x.fillText(`Reached ${r.date} · Day ${r.day}`, 70, H - 105);
+  x.font = '500 28px Inter, sans-serif'; wrap(x, `${S.team.name} · with ${r.names}`, 70, H - 55, W - 140, 34);
+  return cv;
+}
 function openCard(i) {
   const st = S.route.stops[i], open = C.done >= st.km;
-  $('shT').textContent = open ? `Postcard from ${st.name}` : `${st.name} is ${fmt(st.km - C.done)} km away`;
-  $('shB').textContent = open ? st.fact : 'Keep walking together to unlock this postcard.';
+  if (!open) {
+    $('shT').textContent = `${st.name} is ${fmt(st.km - C.done)} km away`;
+    $('shB').textContent = 'Keep walking together to unlock this postcard.';
+    $('sheet').hidden = false; $('shX').focus(); return;
+  }
+  const cv = postcardImage(i), url = cv.toDataURL('image/png');
+  $('shT').textContent = `Postcard from ${st.name}`;
+  $('shB').innerHTML = `<img class="pcbig" src="${url}" alt="Postcard from ${esc(st.name)}"><button class="btn" id="pcShare">Share postcard</button><div class="hint" style="margin-top:8px">Or press and hold the picture to save it.</div>`;
+  $('pcShare').onclick = () => cv.toBlob(async b => {
+    const f = new File([b], `postcard-${st.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: `Postcard from ${st.name}`}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); toast('If nothing saved, press and hold the picture.');
+  }, 'image/png');
   $('sheet').hidden = false; $('shX').focus();
 }
 $('shX').addEventListener('click', () => $('sheet').hidden = true);
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').hidden = true; });
-$('postcards').addEventListener('click', e => { const b = e.target.closest('.pc'); if (b) openCard(+b.dataset.i); });
+let pcTap = null;
+$('postcards').addEventListener('click', e => {
+  const b = e.target.closest('.pc'); if (!b) return;
+  if (pcTap && pcTap.b === b) { clearTimeout(pcTap.t); pcTap = null; b.classList.toggle('flip'); haptic('light'); return; }
+  if (pcTap) clearTimeout(pcTap.t);
+  pcTap = {b, t: setTimeout(() => { pcTap = null; openCard(+b.dataset.i); }, 300)};
+});
 $('feed').addEventListener('click', e => {
   const b = e.target.closest('.cheer'); if (!b) return;
   S.cheers[b.dataset.k] = (S.cheers[b.dataset.k] || 0) + 1; haptic('light'); sendCheer(b.dataset.k); render();
