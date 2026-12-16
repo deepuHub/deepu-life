@@ -104,6 +104,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .mem .item div{min-width:0}
 .mem .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .mem .km{flex:none;text-align:right;font-size:13px}
+.mem .rm{flex:none;min-height:34px;padding:0 10px;font-size:13px;border:0;border-radius:10px;background:var(--soft);color:#d0473f}
+.mem .rm.back{color:var(--link)}
+.mem .gone .av{opacity:.45}
+.mem .sub{font-size:13px;margin-top:4px}
 .cheer{border:0;background:none;color:var(--link);font-weight:600;font-size:13px;min-height:44px;min-width:44px}
 .src{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .src:last-child{border:0}
@@ -250,7 +254,7 @@ function sampleState() {
       {name:'Pamidi', km:33.8, lat:14.95, lng:77.5833, art:'temple', landmark:'Bhogeswaraswamy Temple', fact:'Pamidi\'s name is thought to come from Pamu Mudi, Telugu for snake knot, after a legend of a snake coiled around a Shiva lingam.'},
       {name:'Gooty', km:48.5, lat:15.0745, lng:77.6304, art:'fort', landmark:'Gooty Fort', fact:'Gooty Fort\'s first walls go back about 900 years, and its hilltop holds 108 wells and rock-cut tanks. Gates college sits just below.'}
     ]},
-    members, entries, cheers: {}
+    members, entries, cheers: {}, admin: true, removed: []
   };
 }
 
@@ -259,7 +263,7 @@ const LS = 'tj-sample-v1';
 async function load() {
   if (CONFIG.apiUrl) {
     const r = await fetch(CONFIG.apiUrl + '/state', {headers: {'X-Telegram-Init-Data': inTg ? tg.initData : ''}});
-    if (!r.ok) throw new Error('Could not load your team (' + r.status + ')');
+    if (!r.ok) { let m = 'Could not load your team (' + r.status + ')'; try { m = (await r.json()).error || m; } catch (e) {} throw new Error(m); }
     return await r.json();
   }
   const s = sampleState();
@@ -409,8 +413,10 @@ function render() {
   $('memN').textContent = `${S.members.length} of ${S.team.max || 30}`;
   $('members').innerHTML = S.members.map(m => {
     const t = C.todayPer[m.id], j = m.joined_at ? new Date(m.joined_at).toLocaleDateString(undefined, {day:'numeric', month:'short'}) : '';
-    return `<div class="item"><div class="av" style="background:${m.color}">${esc(m.initial)}</div><div><b class="nm">${esc(m.name)}${m.id === S.me ? ' <span class="hint">(you)</span>' : ''}</b><span class="hint">${j ? 'Joined ' + esc(j) : ''}</span></div><div class="km"><b>${esc(fmt(C.per[m.id] || 0))} km</b><br><span class="hint">${t ? 'today ' + esc(fmt(t)) : 'not yet today'}</span></div></div>`;
-  }).join('');
+    const rm = S.admin && m.id !== S.me ? `<button class="rm" data-rm="${esc(m.id)}" aria-label="Remove ${esc(m.name)}">Remove</button>` : '';
+    return `<div class="item"><div class="av" style="background:${m.color}">${esc(m.initial)}</div><div><b class="nm">${esc(m.name)}${m.id === S.me ? ' <span class="hint">(you)</span>' : ''}</b><span class="hint">${j ? 'Joined ' + esc(j) : ''}</span></div><div class="km"><b>${esc(fmt(C.per[m.id] || 0))} km</b><br><span class="hint">${t ? 'today ' + esc(fmt(t)) : 'not yet today'}</span></div>${rm}</div>`;
+  }).join('') + (S.admin && (S.removed || []).length ? `<div class="hint sub">Removed, only you see these</div>` + S.removed.map(m =>
+    `<div class="item gone"><div class="av" style="background:${m.color}">${esc(m.initial)}</div><div><b class="nm">${esc(m.name)}</b><span class="hint">Can't rejoin unless you let them back</span></div><button class="rm back" data-back="${esc(m.id)}">Let back in</button></div>`).join('') : '');
 
   // postcards
   $('postcards').innerHTML = S.route.stops.slice(1).map((st, i) => {
@@ -627,6 +633,36 @@ $('pop').addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pop').hidden) closePost(); });
 $('shX').addEventListener('click', () => $('sheet').hidden = true);
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').hidden = true; });
+// organiser only: the server checks the signed Telegram user, so these buttons are just a shortcut
+function askYes(msg) {
+  return new Promise(res => (inTg && tg.showConfirm) ? tg.showConfirm(msg, ok => res(!!ok)) : res(window.confirm(msg)));
+}
+async function memberAction(id, action) {
+  if (CONFIG.apiUrl) {
+    const r = await fetch(CONFIG.apiUrl + '/member', {method:'POST', headers:{'Content-Type':'application/json','X-Telegram-Init-Data': inTg ? tg.initData : ''}, body: JSON.stringify({id, action})});
+    if (!r.ok) { let m = 'Could not change that (' + r.status + ')'; try { m = (await r.json()).error || m; } catch (e) {} throw new Error(m); }
+    S = await load();
+  } else if (action === 'remove') {
+    const m = S.members.find(x => x.id === id); S.members = S.members.filter(x => x.id !== id); S.removed.push(m);
+    S._gone = (S._gone || []).concat(S.entries.filter(e => e.member === id)); S.entries = S.entries.filter(e => e.member !== id);
+  } else {
+    const m = S.removed.find(x => x.id === id); S.removed = S.removed.filter(x => x.id !== id); S.members.push(m);
+    S.entries.push(...(S._gone || []).filter(e => e.member === id)); S._gone = (S._gone || []).filter(e => e.member !== id);
+  }
+}
+$('members').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rm],[data-back]'); if (!b || b.disabled) return;
+  const id = b.dataset.rm || b.dataset.back, remove = !!b.dataset.rm;
+  const m = (remove ? S.members : S.removed).find(x => x.id === id); if (!m) return;
+  const first = m.name.split(' ')[0];
+  const msg = remove
+    ? `Remove ${m.name} from the team? Their ${fmt(C.per[id] || 0)} km come off the shared total, and they can't rejoin unless you let them back in.`
+    : `Let ${m.name} back in? Their km go back on the shared total.`;
+  if (!(await askYes(msg))) return;
+  b.disabled = true;
+  try { await memberAction(id, remove ? 'remove' : 'restore'); haptic('success'); render(); toast(remove ? `${first} was removed` : `${first} is back in the team`); }
+  catch (er) { b.disabled = false; toast(er.message); }
+});
 $('postcards').addEventListener('click', e => { const b = e.target.closest('.pc'); if (b) openPost(+b.dataset.i); });
 $('feed').addEventListener('click', e => {
   const b = e.target.closest('.cheer'); if (!b) return;
