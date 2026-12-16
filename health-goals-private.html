@@ -196,7 +196,7 @@
 
 <div class="wrap">
   <header>
-    <div class="kicker">Friends · due 13 Dec 2027</div>
+    <div class="kicker">Friends · due 9 Dec 2027</div>
     <h1>Health goals</h1>
   </header>
 
@@ -299,7 +299,7 @@ const CLIENT_ID      = '501650994787-u2dosea47cv134ohefsjbskj6rc6qo5u.apps.googl
 const SPREADSHEET_ID = '14MO_CiJNAm5Jg3yG4cFFdDDdz4ZPTdqNXy64dbQwl84';
 const SHEET_TAB      = 'Goals';
 const SCOPES         = 'https://www.googleapis.com/auth/spreadsheets';
-const DEADLINE       = new Date('2027-12-13T23:59:59+05:30');
+const DEADLINE       = new Date('2027-12-09T23:59:59+05:30');
 const API            = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}`;
 
 let tokenClient, accessToken = null;
@@ -549,7 +549,7 @@ function renderRace(){
   const place = new Map(ranked.map((x, r) => [x.name, r + 1]));
   const medal = ['#e0a800', '#9aa7a0', '#c0763a'];
   const lead = ranked.length && ranked[0].d > 0 ? `${esc(ranked[0].name)} is in front.` : 'Nobody has ticked a goal yet.';
-  return `<div class="race-sub">Every goal ticked moves a runner closer to the 13 Dec 2027 flag. ${lead}</div>
+  return `<div class="race-sub">Every goal ticked moves a runner closer to the 9 Dec 2027 flag. ${lead}</div>
     <div class="race-ends" aria-hidden="true"><span>Start</span><span>Finish</span></div>` +
     st.map(p => {
       const pl = place.get(p.name), open = raceOpen === p.name;
@@ -622,7 +622,7 @@ const kindOf = goal => { const t = String(goal).toLowerCase(); const k = KINDS.f
 const embed = (kind, S, K) => EMB[kind].split('"S"').join(`"${S}"`).split('"K"').join(`"${K}"`);
 const GOLD   = { s: ['#fff3c4', '#e2b64c', '#8a6416', '#e2b64c', '#fff3c4'], L: '#fff3c4', M: '#e2b64c', D: '#8a6416', ink: '#4a3305' };
 const LOCKED = { s: ['#5d6762', '#3a423e', '#1f2522', '#3a423e', '#5d6762'], L: '#6d7772', M: '#4a524e', D: '#1f2522', ink: '#a8b4ad' };
-const DEADLINE_TXT = 'BY 13 DEC 2027';
+const DEADLINE_TXT = 'BY 9 DEC 2027';
 let medWho = null, medalOpen = null, medalWasEarned = false;
 
 function medalSvg(g, ci, opts = {}){
@@ -699,7 +699,7 @@ function openMedal(id, fresh){
   $('md-img').src = svgUri(medalSvg(g, ci, { shine: !stillPref() }));
   $('md-img').alt = g.done ? `Gold medal for ${g.person}: ${g.goal}${when ? ', done ' + when : ''}` : `Locked medal for ${g.person}: ${g.goal}`;
   $('md-goal').textContent = g.goal;
-  $('md-sub').textContent = g.done ? `Earned by ${g.person}${when ? ' on ' + when : ''}` : `It turns gold when ${g.person} ticks this goal off, by 13 Dec 2027.`;
+  $('md-sub').textContent = g.done ? `Earned by ${g.person}${when ? ' on ' + when : ''}` : `It turns gold when ${g.person} ticks this goal off, by 9 Dec 2027.`;
   $('md-share').hidden = !g.done; $('md-save').hidden = !g.done;
   $('md-msg').textContent = '';
   $('md').hidden = false;
