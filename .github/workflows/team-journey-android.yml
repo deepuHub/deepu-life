@@ -1,0 +1,39 @@
+name: Team Journey Sync (Android)
+
+on:
+  push:
+    branches: [main]
+    paths: ["team-journey/android/**", ".github/workflows/team-journey-android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Build APK
+        working-directory: team-journey/android
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleDebug 2>&1 | tee build.log || {
+            # surface the errors as annotations so they show on the commit
+            grep -E "^e: |What went wrong|error:|> " build.log | head -20 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
+      - name: Publish to the team-journey-sync release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp team-journey/android/app/build/outputs/apk/debug/app-debug.apk team-journey-sync.apk
+          gh release view team-journey-sync >/dev/null 2>&1 || gh release create team-journey-sync --title "Team Journey Sync (Android)" --notes "Android helper for Team Journey. Install on your phone, paste your link, allow steps."
+          gh release upload team-journey-sync team-journey-sync.apk --clobber
