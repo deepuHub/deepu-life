@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: team-journey-android
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,19 +25,55 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.14.3"
-      - name: Build APK
+      - name: Unlock the signing key
+        id: key
         working-directory: team-journey/android
+        env:
+          TJ_SIGNING_PASS: ${{ secrets.TJ_SIGNING_PASS }}
+        run: |
+          if [ -z "$TJ_SIGNING_PASS" ]; then
+            echo "::warning::Waiting for the repository secret TJ_SIGNING_PASS. Nothing was built or published."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -f signing/tj.p12.enc ]; then
+            # never make a new key if the old one won't open: that would break updates
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:TJ_SIGNING_PASS -in signing/tj.p12.enc -out signing/tj.p12 \
+              || { echo "::error::TJ_SIGNING_PASS does not unlock signing/tj.p12.enc. Put back the original password."; exit 1; }
+          else
+            keytool -genkeypair -keystore signing/tj.p12 -storetype PKCS12 -alias tj -keyalg RSA -keysize 3072 \
+              -validity 36500 -dname "CN=Team Journey Sync" -storepass "$TJ_SIGNING_PASS" -keypass "$TJ_SIGNING_PASS"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 300000 -salt -pass env:TJ_SIGNING_PASS -in signing/tj.p12 -out signing/tj.p12.enc
+            echo "new=1" >> "$GITHUB_OUTPUT"
+          fi
+          keytool -list -v -keystore signing/tj.p12 -storepass "$TJ_SIGNING_PASS" | grep -m1 "SHA256:" | sed 's/^/::notice::Signing key /'
+      - name: Build APK
+        if: steps.key.outputs.skip != '1'
+        working-directory: team-journey/android
+        env:
+          TJ_SIGNING_PASS: ${{ secrets.TJ_SIGNING_PASS }}
+          TJ_VERSION_CODE: ${{ github.run_number }}
         run: |
           set -o pipefail
-          gradle --no-daemon assembleDebug 2>&1 | tee build.log || {
-            # surface the errors as annotations so they show on the commit
+          gradle --no-daemon assembleRelease 2>&1 | tee build.log || {
             grep -E -A3 "^e: |What went wrong|error:|issues were found|Dependency |requires" build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           }
+          rm -f signing/tj.p12
+      - name: Save the locked key to the repo (first run only)
+        if: steps.key.outputs.new == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add team-journey/android/signing/tj.p12.enc
+          git commit -m "Team Journey Sync: add encrypted signing key"
+          git pull --rebase
+          git push
       - name: Publish to the team-journey-sync release
+        if: steps.key.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp team-journey/android/app/build/outputs/apk/debug/app-debug.apk team-journey-sync.apk
+          cp team-journey/android/app/build/outputs/apk/release/app-release.apk team-journey-sync.apk
           gh release view team-journey-sync >/dev/null 2>&1 || gh release create team-journey-sync --title "Team Journey Sync (Android)" --notes "Android helper for Team Journey. Install on your phone, paste your link, allow steps."
           gh release upload team-journey-sync team-journey-sync.apk --clobber

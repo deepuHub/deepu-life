@@ -10,9 +10,32 @@ android {
         applicationId = "app.teamjourney.sync"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // CI passes the run number so each build installs over the last one
+        versionCode = (System.getenv("TJ_VERSION_CODE") ?: "1").toInt()
+        versionName = "1." + (System.getenv("TJ_VERSION_CODE") ?: "0")
     }
+    // One fixed key for every build. CI unlocks it into signing/tj.p12 from the
+    // encrypted copy in the repo; the password lives only in a GitHub secret.
+    val ks = rootProject.file("signing/tj.p12")
+    val pass = System.getenv("TJ_SIGNING_PASS")
+    signingConfigs {
+        if (ks.exists() && pass != null) {
+            create("stable") {
+                storeFile = ks
+                storePassword = pass
+                keyAlias = "tj"
+                keyPassword = pass
+                storeType = "PKCS12"
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("stable") ?: signingConfigs.getByName("debug")
+        }
+    }
+    lint { checkReleaseBuilds = false }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
