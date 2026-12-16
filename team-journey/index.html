@@ -702,8 +702,9 @@ async function setupSync(fresh) {
   : `<ol class="steps">
 <li>${r.shortcutUrl ? '<a href="#" id="getSc">Get the Team Journey Shortcut</a> and add it.' : 'Get the Team Journey Shortcut from the organiser and add it.'}</li>
 <li>When it asks for your link, paste the one below. It's yours alone, so keep it to yourself.</li>
-<li>In Shortcuts, open Automation, tap +, pick App, choose Telegram, tick Is Opened, set Run Immediately, then pick the Team Journey Shortcut.</li>
-</ol>`;
+<li>In Shortcuts, open Automation, tap +, pick <b>Time of Day</b>, set <b>8:00 PM</b> and <b>Daily</b>, choose <b>Run Immediately</b>, then pick the Team Journey Shortcut.</li>
+<li>Also worth adding: a second automation with App, Telegram, Is Opened, Run Immediately. An iPhone can't read Health while it's locked, so this catches the days the 8 PM run misses.</li>
+</ol><div class="hint" style="margin-bottom:10px">Each run sends today and yesterday, so steps you walk after 8 PM still count the next time it runs.</div>`;
   $('shB').innerHTML = `${tabs}${steps}${box}<button class="btn" id="newLink" style="margin-top:8px">Make a new link</button>
 <div class="hint" style="margin-top:8px">A new link replaces this one, and the old one stops working.</div>`;
   if (r.url) $('copyLink').onclick = () => navigator.clipboard?.writeText(r.url).then(() => toast('Link copied'), () => toast('Press and hold the link to copy it'));
