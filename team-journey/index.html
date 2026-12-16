@@ -210,7 +210,7 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 </section>
 </main>
 
-<div class="bar" id="bar" hidden><div><button class="btn" id="back" hidden>Back</button><button class="btn main" id="mainBtn">Add today's steps</button></div></div>
+<div class="bar" id="bar" hidden><div><button class="btn" id="back" hidden>Back</button><button class="btn main" id="mainBtn">Add steps or a workout</button></div></div>
 <div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-label="Postcard"></div>
 <div class="sheet" id="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shT"><h2 id="shT" style="font-size:20px"></h2><div id="shB" style="font-size:15px"></div><button class="btn main" id="shX">Close</button></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -500,7 +500,7 @@ function go(v) {
   window.scrollTo(0, 0);
   if (inTg) { v === 'add' ? tg.BackButton.show() : tg.BackButton.hide(); }
   else $('back').hidden = v !== 'add';
-  if (v === 'home') { render(); setMain("Add today's steps"); }
+  if (v === 'home') { render(); setMain("Add steps or a workout"); }
   else { renderAdd(); setTimeout(() => $('amt').focus(), 50); }
 }
 function onMain() { view === 'home' ? go('add') : submit(); }
