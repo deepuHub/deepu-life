@@ -78,7 +78,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .post .bkf .to{display:flex;flex-direction:column;gap:6px;position:relative}
 .post .pstamp{align-self:flex-end;width:54px;height:64px;border:2px dashed #c9572e;color:#c9572e;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 18px/1 Inter,sans-serif}
 .post .pstamp small{font:700 9px Inter,sans-serif;margin-top:3px}
-.post .pmark{position:absolute;right:38px;top:30px;width:58px;height:58px;border:2px solid rgb(60 70 90/.45);border-radius:50%;color:rgb(60 70 90/.6);font:700 8px/1.2 Inter,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;transform:rotate(-14deg)}
+.post .pmark{position:absolute;right:60px;top:26px;width:58px;height:58px;border:2px solid rgb(60 70 90/.45);border-radius:50%;color:rgb(60 70 90/.6);font:700 8px/1.2 Inter,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;transform:rotate(-14deg)}
 .post .addr{border-bottom:1px solid #d8cfbd;padding-bottom:3px;font-family:"Segoe Print","Bradley Hand",cursive,Inter,sans-serif}
 .pacts{display:flex;gap:8px;width:min(94vw,460px)}
 .pacts button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:700;background:rgb(255 255 255/.92);color:#1d2330}
@@ -229,7 +229,7 @@ function sampleState() {
     {id:'s', name:'You (S)', initial:'S'}, {id:'d', name:'D', initial:'D'}, {id:'r', name:'R', initial:'R'},
     {id:'m', name:'M', initial:'M'}, {id:'k', name:'K', initial:'K'}, {id:'a', name:'A', initial:'A'}
   ].map((m,i) => ({...m, color: COLORS[i], joined_at: addDays(start, 0).toISOString()}));
-  const avg = {s:1.0, d:0.8, r:0.9, m:0.6, k:0.6, a:0.5};
+  const avg = {s:0.5, d:0.42, r:0.48, m:0.32, k:0.3, a:0.27};
   const entries = [];
   for (let day = 0; day < 11; day++) {
     for (const m of members) {
@@ -500,14 +500,14 @@ function scene(st, u, w, h) {
   let body;
   const a = artOf(st);
   if (a === 'dam') {
-    let gates = ''; for (let k = 0; k < 9; k++) gates += `<rect x="${12 + k * 32}" y="139" width="18" height="15" rx="1" fill="#59606b"/><path d="M${15 + k * 32} 158 q3 10 -1 22 M${21 + k * 32} 158 q2 12 2 24 M${27 + k * 32} 158 q-2 10 1 20" stroke="#e9f4fb" stroke-width="1.6" fill="none" opacity=".85"/>`;
+    let gates = '', spill = ''; for (let k = 0; k < 9; k++) { gates += `<rect x="${12 + k * 32}" y="139" width="18" height="15" rx="1" fill="#59606b"/>`; spill += `<path d="M${15 + k * 32} 158 q3 10 -1 22 M${21 + k * 32} 158 q2 12 2 24 M${27 + k * 32} 158 q-2 10 1 20" stroke="#e9f4fb" stroke-width="1.6" fill="none" opacity=".85"/>`; }
     body = `<defs>${g('s', '#f39a57', '#fbd08a', '#fde9c6')}${g('w', '#4c9ed1', '#1f5f8f')}</defs>
-<rect width="300" height="200" fill="url(#s${u})"/><circle cx="228" cy="58" r="19" fill="#fff4d8"/>${bird(60, 40)}${bird(84, 30)}${bird(110, 46)}
+<rect width="300" height="200" fill="url(#s${u})"/><circle cx="228" cy="58" r="19" fill="#fff4d8"/>${bird(150, 70)}${bird(172, 60)}${bird(262, 34)}
 <path d="M0 108 L35 84 L70 99 L118 70 L168 97 L222 77 L262 92 L300 84 V120 H0Z" fill="#8f735d" opacity=".6"/>
 <rect y="104" width="300" height="32" fill="url(#w${u})"/><path d="M20 114h40M120 120h60M210 112h50M60 127h45" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
 <rect y="131" width="300" height="6" fill="#a89c8b"/><rect y="137" width="300" height="21" fill="#d6ccbc"/>${gates}
 <rect y="158" width="300" height="42" fill="#86ad6b"/><path d="M0 172 Q80 164 150 176 T300 170 V200 H0Z" fill="#6e9a55"/>
-<path d="M118 158 C130 176 104 186 112 200 H160 C150 186 178 176 166 158Z" fill="#3f8fc4"/>`;
+<path d="M118 158 C130 176 104 186 112 200 H160 C150 186 178 176 166 158Z" fill="#3f8fc4"/>${spill}`;
   } else if (a === 'temple') {
     body = `<defs>${g('s', '#7d5ba6', '#f08a6b', '#fcd3a1')}</defs>
 <rect width="300" height="200" fill="url(#s${u})"/><circle cx="62" cy="62" r="17" fill="#ffe7b8" opacity=".9"/>${bird(200, 36)}${bird(224, 48)}
