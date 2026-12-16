@@ -64,15 +64,15 @@ class MainActivity : ComponentActivity() {
             if (Sync.cleanLink(clip) != null) linkBox.setText(clip.trim())
             saveLink()
         })
-        col.addView(text("2. Allow steps", 16f, true))
-        col.addView(text("Health Connect asks if Team Journey Sync may read your steps. Allow it, and allow reading in the background so it syncs by itself.", 14f))
-        allowBtn = button("Allow steps") { askPermission.launch(Sync.ASK) }
+        col.addView(text("2. Allow steps, rides and swims", 16f, true))
+        col.addView(text("Health Connect asks if Team Journey Sync may read your steps, exercise and distance. Exercise and distance let cycling and swimming workouts count too. Allow reading in the background so it syncs by itself.", 14f))
+        allowBtn = button("Allow") { askPermission.launch(Sync.ASK) }
         col.addView(allowBtn)
         syncBtn = button("Sync now") { syncNow() }
         col.addView(syncBtn)
         status = text("", 14f, color = Color.rgb(36, 129, 204))
         col.addView(status)
-        col.addView(text("Privacy: this app reads only your daily step totals from Health Connect and sends them to your own Team Journey link. Nothing else leaves your phone, and there are no ads or tracking.", 12f, color = Color.GRAY))
+        col.addView(text("Privacy: this app reads your daily step totals and the distance of your cycling and swimming workouts from Health Connect, and sends only those totals to your own Team Journey link. Nothing else leaves your phone, and there are no ads or tracking.", 12f, color = Color.GRAY))
         setContentView(ScrollView(this).apply { addView(col) })
         col.gravity = Gravity.START
     }
@@ -96,7 +96,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val granted = try { HealthConnectClient.getOrCreate(this@MainActivity).permissionController.getGrantedPermissions() } catch (e: Exception) { emptySet() }
             val hasSteps = Sync.STEPS in granted
-            allowBtn.text = if (hasSteps) "Steps allowed ✓" else "Allow steps"
+            val hasWorkouts = Sync.EXERCISE in granted && Sync.DISTANCE in granted
+            allowBtn.text = if (!hasSteps) "Allow" else if (hasWorkouts) "Steps, rides and swims allowed ✓" else "Allow rides and swims too"
             syncBtn.isEnabled = hasSteps && Sync.link(this@MainActivity) != null
             if (hasSteps && Sync.link(this@MainActivity) != null) {
                 Sync.schedule(this@MainActivity)

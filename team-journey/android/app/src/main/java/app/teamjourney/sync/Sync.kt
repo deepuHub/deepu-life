@@ -3,7 +3,10 @@ package app.teamjourney.sync
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.work.Constraints
@@ -32,8 +35,13 @@ object Sync {
     private const val KEY_LAST = "last"
 
     val STEPS = HealthPermission.getReadPermission(StepsRecord::class)
+    val EXERCISE = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+    val DISTANCE = HealthPermission.getReadPermission(DistanceRecord::class)
     const val BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
-    val ASK = setOf(STEPS, BACKGROUND)
+    val ASK = setOf(STEPS, EXERCISE, DISTANCE, BACKGROUND)
+
+    private val RIDES = setOf(ExerciseSessionRecord.EXERCISE_TYPE_BIKING, ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY)
+    private val SWIMS = setOf(ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER, ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL)
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun link(ctx: Context): String? = prefs(ctx).getString(KEY_LINK, null)
@@ -56,15 +64,38 @@ object Sync {
         return r[StepsRecord.COUNT_TOTAL] ?: 0L
     }
 
-    /** Sends yesterday's and today's step totals. Health Connect counts each step once across apps. */
+    /** Km ridden and swum on a day: distance recorded during cycling and swimming workouts. Walks and runs already count as steps. */
+    private suspend fun ridesAndSwims(client: HealthConnectClient, day: LocalDate): Pair<Double, Double> {
+        val zone = ZoneId.systemDefault()
+        val start = day.atStartOfDay(zone).toInstant()
+        val end = minOf(day.plusDays(1).atStartOfDay(zone).toInstant(), Instant.now())
+        if (!end.isAfter(start)) return 0.0 to 0.0
+        val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, TimeRangeFilter.between(start, end))).records
+        var ride = 0.0
+        var swim = 0.0
+        for (s in sessions) {
+            if (s.exerciseType !in RIDES && s.exerciseType !in SWIMS) continue
+            val r = client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), TimeRangeFilter.between(s.startTime, s.endTime)))
+            val km = r[DistanceRecord.DISTANCE_TOTAL]?.inKilometers ?: 0.0
+            if (s.exerciseType in RIDES) ride += km else swim += km
+        }
+        return ride to swim
+    }
+
+    /** Sends yesterday's and today's step totals, plus rides and swims when allowed. Health Connect counts each step once across apps. */
     suspend fun run(ctx: Context): String = withContext(Dispatchers.IO) {
         val link = link(ctx) ?: throw LinkRefused("Paste your Team Journey link first.")
         val client = HealthConnectClient.getOrCreate(ctx)
         val today = LocalDate.now()
+        val granted = client.permissionController.getGrantedPermissions()
+        val workouts = EXERCISE in granted && DISTANCE in granted
         var reply = ""
         for (d in listOf(today.minusDays(1), today)) {
             val n = stepsOn(client, d)
-            reply = post(link, """{"steps":$n,"date":"$d","source":"Health Connect"}""")
+            val (ride, swim) = if (workouts) (try { ridesAndSwims(client, d) } catch (e: Exception) { 0.0 to 0.0 }) else (0.0 to 0.0)
+            val extra = (if (ride > 0) ",\"ride\":${"%.2f".format(java.util.Locale.US, ride)}" else "") +
+                (if (swim > 0) ",\"swim\":${"%.2f".format(java.util.Locale.US, swim)}" else "")
+            reply = post(link, """{"steps":$n,"date":"$d","source":"Health Connect"$extra}""")
         }
         val stamp = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
         val msg = "Last sync $stamp. $reply"

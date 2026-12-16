@@ -190,14 +190,19 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 <section class="card" aria-labelledby="manT">
 <h2 id="manT">Type it in</h2>
 <div class="chips" id="when"><button class="chip" data-v="0" aria-pressed="true">Today</button><button class="chip" data-v="1" aria-pressed="false">Yesterday</button></div>
-<div class="chips" id="kind"><button class="chip" data-v="steps" aria-pressed="true">Steps</button><button class="chip" data-v="run" aria-pressed="false">Run km</button><button class="chip" data-v="ride" aria-pressed="false">Ride km</button></div>
+<div class="chips" id="kind"><button class="chip" data-v="steps" aria-pressed="true">Steps</button><button class="chip" data-v="run" aria-pressed="false">Run</button><button class="chip" data-v="ride" aria-pressed="false">Ride</button><button class="chip" data-v="swim" aria-pressed="false">Swim</button><button class="chip" data-v="workout" aria-pressed="false">Workout</button></div>
+<div class="chips" id="act" hidden><button class="chip" data-v="gym" aria-pressed="true">Gym</button><button class="chip" data-v="yoga" aria-pressed="false">Yoga</button><button class="chip" data-v="sport" aria-pressed="false">Sport</button><button class="chip" data-v="dance" aria-pressed="false">Dance</button><button class="chip" data-v="other" aria-pressed="false">Other</button></div>
 <label for="amt" id="amtL">Steps</label>
 <input id="amt" inputmode="decimal" autocomplete="off" placeholder="0">
 <div id="conv" style="font-size:14px"></div>
 </section>
+<section class="card" aria-labelledby="howT">
+<h2 id="howT">How it counts</h2>
+<div class="hint" style="font-size:14px;line-height:1.6">Steps: 1,000 steps add 0.75 km.<br>Walk or run: every km counts in full.<br>Ride: one third, so a 30 km ride adds 10 km.<br>Swim: four times, so a 1 km swim adds 4 km.<br>Gym, yoga, sport or dance: 10 minutes count as 1,000 steps.</div>
+</section>
 <section class="card" aria-labelledby="syncT">
 <h2 id="syncT">Auto sync</h2>
-<div class="hint">Steps can add themselves: on iPhone each time you open Telegram, on Android every couple of hours with the Team Journey Sync app. If you sync, don't type the same steps too.</div>
+<div class="hint">Steps, rides and swims can add themselves: on iPhone every evening through a Shortcut, on Android every couple of hours with the Team Journey Sync app. If you sync, type only gym, yoga and other workouts.</div>
 <div>
 <div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6385a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></div><div><b>Apple Health</b><div class="hint">iPhone or Apple Watch, through a Shortcut</div></div><button class="btn" id="syncBtn">My link</button></div>
 <div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><div><b>Android</b><div class="hint">Health Connect, through the Team Journey Sync app</div></div><button class="btn" id="syncBtnA">My link</button></div>
@@ -220,7 +225,7 @@ const inTg = !!(tg && tg.initData);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS = ['#5fa8e8','#e57b9e','#7bc67e','#b48ae0','#f2b94b','#4fc6c0','#ef8a5a','#8a9cf0'];
-const STEP_KM = 0.00075, RIDE_FACTOR = 1/3;
+const STEP_KM = 0.00075, RIDE_FACTOR = 1/3, SWIM_FACTOR = 4, MIN_KM = 100 * 0.00075; // same rules as the server
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
 const fmt = n => (Math.round(n*10)/10).toLocaleString('en-IN', {maximumFractionDigits: 1});
@@ -243,8 +248,8 @@ function sampleState() {
     }
   }
   const nowish = Date.now();
-  [['r',1.4,'Google Fit',-50],['d',1.1,'Apple Health',-130],['m',0.9,'typed in',-200],['a',0.7,'Strava',-260]]
-    .forEach(([m,km,src,mins]) => entries.push({member:m, date: ymd(today), km, source: src, at: nowish + mins*60e3}));
+  [['r',1.4,'Health Connect','',-50],['d',6,'Apple Health ride','rode 18 km',-130],['m',2.3,'typed in','yoga, 30 min',-200],['a',4,'Health Connect swim','swam 1 km',-260]]
+    .forEach(([m,km,src,detail,mins]) => entries.push({member:m, date: ymd(today), km, source: src, detail, at: nowish + mins*60e3}));
   return {
     me: 's',
     team: {name:'Anantapur to Gooty', season:'Friends Road Trip', start: ymd(start), days: 30, max: 30},
@@ -273,7 +278,7 @@ async function load() {
 async function saveEntry(e) {
   if (CONFIG.apiUrl) {
     const r = await fetch(CONFIG.apiUrl + '/entry', {method:'POST', headers:{'Content-Type':'application/json','X-Telegram-Init-Data': inTg ? tg.initData : ''}, body: JSON.stringify(e)});
-    if (!r.ok) throw new Error('Could not save (' + r.status + ')');
+    if (!r.ok) { let m = 'Could not save (' + r.status + ')'; try { m = (await r.json()).error || m; } catch (er) {} throw new Error(m); }
     return;
   }
   try { const extra = JSON.parse(localStorage.getItem(LS) || '[]'); extra.push(e); localStorage.setItem(LS, JSON.stringify(extra)); } catch (er) {}
@@ -428,7 +433,7 @@ function render() {
   const ev = [...S.entries].sort((a,b) => b.at - a.at).slice(0, 5).map(e => {
     const m = S.members.find(x => x.id === e.member) || {initial:'?', color:'#999', name:'?'};
     const key = e.id != null ? String(e.id) : e.member + e.at, n = S.cheers[key] || 0;
-    return `<div class="item"><div class="av" style="background:${m.color}">${esc(m.initial)}</div><div><b>${esc(m.initial)} added ${esc(fmt(e.km))} km</b> · ${esc(e.source)}<br><span class="hint">${esc(when(e.at))}${n ? ' · ' + n + ' cheer' + (n > 1 ? 's' : '') : ''}</span></div><button class="cheer" data-k="${esc(key)}" aria-label="Cheer ${esc(m.initial)}">Cheer</button></div>`;
+    return `<div class="item"><div class="av" style="background:${m.color}">${esc(m.initial)}</div><div><b>${esc(m.initial)} added ${esc(fmt(e.km))} km</b> · ${esc(e.detail ? (e.source === 'typed in' ? e.detail : e.detail + ', ' + e.source.replace(/ (ride|swim)$/, '')) : e.source)}<br><span class="hint">${esc(when(e.at))}${n ? ' · ' + n + ' cheer' + (n > 1 ? 's' : '') : ''}</span></div><button class="cheer" data-k="${esc(key)}" aria-label="Cheer ${esc(m.initial)}">Cheer</button></div>`;
   });
   $('feed').innerHTML = ev.join('') || '<div class="hint">No steps yet. Be the first.</div>';
   $('demoNote').hidden = !!CONFIG.apiUrl;
@@ -436,32 +441,39 @@ function render() {
 function when(t) { const m = Math.round((Date.now() - t) / 60e3); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 24) return h + ' h ago'; return Math.round(h / 24) + ' days ago'; }
 
 // ---------- add screen ----------
-let when0 = 0, kind = 'steps';
-function addKm() {
-  const v = parseFloat(String($('amt').value).replace(/,/g, '')) || 0;
-  return kind === 'steps' ? v * STEP_KM : kind === 'ride' ? v * RIDE_FACTOR : v;
-}
+let when0 = 0, kind = 'steps', act = 'gym';
+const KINDS = {
+  steps: {label: 'Steps', per: STEP_KM, max: 120000},
+  run: {label: 'Walk or run, in km', per: 1, max: 80, note: 'Every km counts in full.'},
+  ride: {label: 'Ride, in km', per: RIDE_FACTOR, max: 200, note: 'Rides count at one third, so a 30 km ride adds 10 km.'},
+  swim: {label: 'Swim, in km (1,000 m is 1 km)', per: SWIM_FACTOR, max: 10, note: 'Swims count four times, so a 1 km swim adds 4 km.'},
+  workout: {label: 'Minutes', per: MIN_KM, max: 300, note: '10 minutes count as 1,000 steps, so 30 minutes add 2.3 km.'},
+};
+function addAmount() { return parseFloat(String($('amt').value).replace(/,/g, '')) || 0; }
+function addKm() { return addAmount() * KINDS[kind].per; }
 function renderAdd() {
-  $('amtL').textContent = kind === 'steps' ? 'Steps' : kind === 'run' ? 'Run or walk, in km' : 'Ride, in km';
-  const km = addKm();
-  $('conv').innerHTML = km > 0 ? `That's about <b>${esc(fmt(km))} km</b> for the team.` + (kind === 'ride' ? ' Rides count at one third.' : '') : (kind === 'ride' ? 'Rides count at one third, so a 30 km ride adds 10 km.' : 'Your km join everyone else\'s on the road.');
+  $('amtL').textContent = KINDS[kind].label;
+  $('act').hidden = kind !== 'workout';
+  const km = addKm(), note = KINDS[kind].note || '';
+  $('conv').innerHTML = km > 0 ? `That's about <b>${esc(fmt(km))} km</b> for the team.` : (note || 'Your km join everyone else\'s on the road.');
   setMain(km > 0 ? `Add ${fmt(km)} km to the team` : 'Add to the team', km > 0);
 }
-document.querySelectorAll('#when .chip, #kind .chip').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('#when .chip, #kind .chip, #act .chip').forEach(b => b.addEventListener('click', () => {
   const grp = b.parentElement; grp.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
-  if (grp.id === 'when') when0 = +b.dataset.v; else kind = b.dataset.v;
+  if (grp.id === 'when') when0 = +b.dataset.v; else if (grp.id === 'act') act = b.dataset.v; else kind = b.dataset.v;
   haptic('selection'); renderAdd();
 }));
 $('amt').addEventListener('input', renderAdd);
 
 async function submit() {
-  const km = Math.round(addKm() * 10) / 10;
+  const amount = addAmount(), km = Math.round(addKm() * 100) / 100;
   if (!(km > 0)) return;
-  if (km > 80) { toast('That looks like a lot. Check the number?'); return; }
+  if (km > 80 || amount > KINDS[kind].max) { toast('That looks like a lot. Check the number?'); return; }
   const d = addDays(new Date(), -when0);
   const before = compute(S).done;
-  const e = {member: S.me, date: ymd(d), km, source: 'typed in', at: Date.now()};
-  try { await saveEntry(e); } catch (er) { toast(er.message); return; }
+  const detail = kind === 'workout' ? `${act}, ${Math.round(amount)} min` : kind === 'ride' ? `rode ${fmt(amount)} km` : kind === 'swim' ? `swam ${fmt(amount)} km` : kind === 'run' ? `walked or ran ${fmt(amount)} km` : `${Math.round(amount).toLocaleString('en-IN')} steps`;
+  const e = {member: S.me, date: ymd(d), km, source: 'typed in', kind, detail, at: Date.now()};
+  try { await saveEntry(CONFIG.apiUrl ? {date: e.date, kind, amount, activity: act} : e); } catch (er) { toast(er.message); return; }
   if (CONFIG.apiUrl) { try { S = await load(); } catch (er) { S.entries.push(e); } } else S.entries.push(e);
   $('amt').value = '';
   haptic('success');
@@ -696,15 +708,15 @@ async function setupSync(fresh) {
   const tabs = `<div class="layers" id="osTabs" style="margin-bottom:10px"><button data-os="ios" aria-pressed="${syncOS === 'ios'}">iPhone</button><button data-os="android" aria-pressed="${syncOS === 'android'}">Android</button></div>`;
   const steps = syncOS === 'android' ? `<ol class="steps">
 <li><a href="#" id="getApk">Download Team Journey Sync</a> and install it. If Android asks, allow installs from this app just once.</li>
-<li>Open it and tap <b>Allow steps</b>. In Health Connect, allow Steps and reading in the background.</li>
+<li>Open it and tap <b>Allow</b>. In Health Connect, allow Steps, Exercise, Distance and reading in the background. Exercise and Distance let rides and swims count too.</li>
 <li>Copy your link below, then tap <b>Paste and save</b> in the app. It syncs every couple of hours by itself.</li>
-</ol><div class="hint" style="margin-bottom:10px">Steps come from Health Connect. On Samsung, open Samsung Health, then Settings, then Health Connect, and turn on sharing. Google Fit and Fitbit share by themselves. You can always type steps in too.</div>`
+</ol><div class="hint" style="margin-bottom:10px">Steps, rides and swims come from Health Connect. On Samsung, open Samsung Health, then Settings, then Health Connect, and turn on sharing. Google Fit and Fitbit share by themselves. You can always type steps in too.</div>`
   : `<ol class="steps">
-<li>${r.shortcutUrl ? '<a href="#" id="getSc">Get the Team Journey Shortcut</a> and add it.' : 'Get the Team Journey Shortcut from the organiser and add it.'}</li>
+<li>${r.shortcutUrl ? '<a href="#" id="getSc">Get the Team Journey Shortcut</a> and add it.' : 'Get the Team Journey Shortcut from the organiser and add it.'} It sends today's steps, rides and swims from Apple Health.</li>
 <li>When it asks for your link, paste the one below. It's yours alone, so keep it to yourself.</li>
 <li>In Shortcuts, open Automation, tap +, pick <b>Time of Day</b>, set <b>8:00 PM</b> and <b>Daily</b>, choose <b>Run Immediately</b>, then pick the Team Journey Shortcut.</li>
 <li>Also worth adding: a second automation with App, Telegram, Is Opened, Run Immediately. An iPhone can't read Health while it's locked, so this catches the days the 8 PM run misses.</li>
-</ol><div class="hint" style="margin-bottom:10px">Steps walked after 8 PM count when the Telegram automation runs later that day.</div>`;
+</ol><div class="hint" style="margin-bottom:10px">Anything after 8 PM counts when the Telegram automation runs later that day.</div>`;
   $('shB').innerHTML = `${tabs}${steps}${box}<button class="btn" id="newLink" style="margin-top:8px">Make a new link</button>
 <div class="hint" style="margin-top:8px">A new link replaces this one, and the old one stops working.</div>`;
   if (r.url) $('copyLink').onclick = () => navigator.clipboard?.writeText(r.url).then(() => toast('Link copied'), () => toast('Press and hold the link to copy it'));
