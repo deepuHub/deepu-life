@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('deepu-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passport — deepu-life</title>
+<meta name="description" content="Rail, Road and Sky passports: a stamp for every journey, and goal stamps to unlock.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🛂%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;500;600&family=Fraunces:wght@700;900&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:wght@500;700&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tracker-theme.css">
+<script src="assets/js/theme.js"></script>
+<style>
+  [hidden]{display:none !important}
+  .wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:calc(var(--nav-h) + 2.2rem) var(--pad) 4rem}
+  .hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem 2rem;margin-bottom:1.6rem}
+  .kicker{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.24em;color:var(--muted);margin-bottom:.6rem}
+  .hero h1{font-family:'Fraunces',serif;font-weight:900;font-size:clamp(2rem,6vw,3.1rem);line-height:1;letter-spacing:-.03em}
+  .hero .cap{margin-top:.55rem;font-size:.86rem;color:var(--muted);max-width:56ch;line-height:1.6}
+
+  /* ── sign-in gate (same shape as the other private pages) ── */
+  .gate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;text-align:center;min-height:34vh}
+  .gate-icon{font-size:2.2rem}
+  .gate h2{font-family:'Fraunces',serif;font-weight:900;font-size:1.35rem}
+  .gate p{font-size:.88rem;line-height:1.7;color:var(--muted);max-width:46ch}
+  .btn-signin{display:inline-flex;align-items:center;gap:.6rem;min-height:44px;padding:.6rem 1.3rem;border-radius:999px;
+              background:var(--run-dim);color:var(--run);border:1px solid var(--run);font-family:'JetBrains Mono',monospace;
+              font-size:.72rem;letter-spacing:.12em;cursor:pointer;transition:background .25s,color .25s}
+  .btn-signin:hover{background:var(--run);color:var(--bg)}
+  .btn-signin:focus-visible{outline:2px solid var(--run);outline-offset:3px}
+  .gate-error{color:#fb7185;font-size:.8rem;max-width:52ch}
+
+  /* ── booklet picker ── */
+  .shelf{display:flex;flex-wrap:wrap;gap:.7rem;margin-bottom:1.4rem}
+  .bk{display:flex;align-items:center;gap:.7rem;min-height:52px;padding:.55rem 1.1rem .55rem .9rem;border-radius:4px 12px 12px 4px;
+      border:2px solid transparent;color:#e9c977;cursor:pointer;font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;letter-spacing:.06em;
+      box-shadow:0 6px 14px rgba(0,0,0,.25)}
+  .bk small{font-family:'Epilogue',sans-serif;font-size:.72rem;font-weight:400;letter-spacing:0;color:#f3e3b8}
+  .bk[aria-pressed="true"]{border-color:#d9b45a;transform:translateY(-2px)}
+  .bk:focus-visible{outline:2px solid #d9b45a;outline-offset:3px}
+
+  /* ── open booklet: cover + two pages ── */
+  .booklet{display:flex;flex-wrap:wrap;gap:1.6rem;align-items:stretch}
+  .cover{flex:0 0 270px;min-height:400px;box-sizing:border-box;border-radius:6px 16px 16px 6px;padding:13px;display:flex;
+         box-shadow:0 18px 30px rgba(0,0,0,.35)}
+  .cover-in{flex:1;border:2px solid #d9b45a;border-radius:4px 10px 10px 4px;display:flex;flex-direction:column;align-items:center;
+            justify-content:space-between;padding:26px 14px;color:#e9c977;font-family:'Cormorant Garamond',serif;text-align:center}
+  .cover-top{font-size:.78rem;letter-spacing:.3em;font-weight:700}
+  .crest{width:112px;height:112px;border:2px solid #d9b45a;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .cover-name{font-size:2.1rem;font-weight:700;letter-spacing:.18em}
+  .cover-no{font-size:.8rem;letter-spacing:.22em;margin-top:.35rem}
+  .spread{flex:1 1 560px;min-width:0;display:flex;flex-wrap:wrap;border-radius:8px;overflow:hidden;box-shadow:0 14px 28px rgba(0,0,0,.28);
+          background:#fbf6ea;color:#2b2418}
+  .page{flex:1 1 300px;min-width:0;box-sizing:border-box;padding:24px 26px;display:flex;flex-direction:column;gap:14px}
+  .page + .page{border-left:1px solid #d8ccb1}
+  @media(max-width:700px){.page + .page{border-left:0;border-top:1px solid #d8ccb1}.cover{flex-basis:100%;min-height:300px}}
+  .plabel{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:#7a6a4c;font-weight:600}
+  .holder{display:flex;gap:16px;align-items:center}
+  .photo{width:80px;height:92px;flex:none;border-radius:6px;background:#e6dcc4;display:flex;align-items:center;justify-content:center}
+  .idgrid{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.82rem}
+  .idgrid span:nth-child(odd){color:#7a6a4c}
+  .idgrid span:nth-child(even){font-weight:600}
+  .pstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pstat{border:1px solid #d8ccb1;border-radius:6px;padding:9px 12px}
+  .pstat b{display:block;font-family:'Cormorant Garamond',serif;font-size:1.75rem;line-height:1.1;font-weight:700}
+  .pstat span{font-size:.74rem;color:#5f513a}
+  .pnote{font-size:.78rem;color:#5f513a;line-height:1.5}
+  .mrz{margin-top:auto;font-family:'Special Elite',monospace;font-size:.76rem;letter-spacing:.06em;color:#5c4f38;word-break:break-all}
+
+  .stamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;padding:6px 2px;align-content:start;min-height:300px}
+  .stamp{border:2.5px double currentColor;padding:8px 10px;text-align:center;font-family:'Special Elite',monospace;opacity:.9;line-height:1.25}
+  .stamp .t{font-size:.62rem;letter-spacing:.1em}
+  .stamp .r{font-size:.9rem;font-weight:700;margin:3px 0;text-transform:uppercase;overflow-wrap:anywhere}
+  .stamp .d{font-size:.62rem}
+  .stamp.soon{border-style:dashed;opacity:.55}
+  .empty{grid-column:1/-1;font-family:'Special Elite',monospace;color:#7a6a4c;font-size:.85rem;text-align:center;padding:3rem 1rem}
+  .pager{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:auto}
+  .pager button,.addlink{min-height:44px;padding:0 .9rem;border-radius:6px;border:1.5px solid #b9a77f;background:transparent;color:#4a3d27;
+         font-family:'Epilogue',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+  .pager button:disabled{opacity:.35;cursor:default}
+  .pager span{font-size:.74rem;color:#7a6a4c}
+  .addlink{border-style:dashed}
+
+  /* ── goal stamps ── */
+  .goals{margin-top:2.2rem}
+  .goals-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.4rem 1rem;margin-bottom:.9rem}
+  .goals-head h2{font-family:'Cormorant Garamond',serif;font-size:1.7rem;font-weight:700}
+  .goals-head span{font-size:.8rem;color:var(--muted)}
+  .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .goal{border:6px dotted var(--bg);outline:1px solid var(--goal-paper);background:var(--goal-paper);color:var(--goal-ink);
+        min-height:134px;box-sizing:border-box;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+  .goal .top{display:flex;justify-content:space-between;font-size:.6rem;font-weight:600;letter-spacing:.1em;font-family:'JetBrains Mono',monospace}
+  .goal .gt{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;line-height:1.1}
+  .goal .bar{height:5px;border-radius:999px;background:rgba(0,0,0,.12);overflow:hidden}
+  .goal .bar i{display:block;height:100%;background:var(--goal-ink)}
+  .goal .gn{font-size:.7rem;margin-top:4px}
+
+  footer{margin-top:2.2rem;font-size:.74rem;color:var(--muted);line-height:1.7;max-width:80ch}
+  footer code{font-family:'JetBrains Mono',monospace;font-size:.68rem}
+</style>
+</head>
+<body>
+
+<deepu-nav active="passport"></deepu-nav>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="kicker">TRAVEL PASSPORTS</p>
+      <h1>Rail, Road and Sky</h1>
+      <p class="cap">One booklet for every way I travel. Each journey gets an ink stamp, and goal stamps unlock as the trips add up.</p>
+    </div>
+  </header>
+
+  <div class="gate" id="gate">
+    <div class="gate-icon">🔒</div>
+    <h2>Private passports</h2>
+    <p>Stamps come from the journey log in a private Google Sheet. Sign in with the Google account that owns it — anyone else’s sign-in is rejected by Google, not by this page.</p>
+    <button class="btn-signin" id="signin-btn" type="button">
+      <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"/><path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24s.85 6.91 2.34 9.88l7.35-5.7z"/><path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/></svg>
+      SIGN IN WITH GOOGLE
+    </button>
+    <p class="gate-error" id="gate-error" role="alert"></p>
+  </div>
+
+  <main id="main" hidden>
+    <div class="shelf" id="shelf" role="group" aria-label="Booklet"></div>
+    <div class="booklet">
+      <div class="cover" id="cover"></div>
+      <div class="spread">
+        <section class="page" id="holder" aria-label="Holder page"></section>
+        <section class="page" id="stamp-page" aria-label="Stamps"></section>
+      </div>
+    </div>
+    <section class="goals" aria-label="Goal stamps">
+      <div class="goals-head"><h2 id="goals-title">Goal stamps</h2><span id="goals-sub"></span></div>
+      <div class="ggrid" id="goals"></div>
+    </section>
+  </main>
+
+  <footer id="foot" hidden>
+    Stamps are drawn from the <code>Journeys</code> tab of the Trips Ledger Sheet (the same log the Travel page reads); this page only reads.
+    Train legs go in the Rail booklet, bus and road legs in Road, flights in Sky. A leg is stamped once it has arrived; booked legs still
+    to come show as dashed stamps on the last page. Distances are the ticket’s own <code>km</code> where given, otherwise an estimate from
+    the <code>Places</code> tab. To add a journey, add a row to <code>Journeys</code> (and to <code>Places</code> for a new city).
+  </footer>
+</div>
+
+<script src="assets/js/nav.js?v=20261217"></script>
+<script src="https://accounts.google.com/gsi/client"></script>
+<script src="assets/js/auth.js"></script>
+<script>
+/* ══════════════════════════════════════════════════════════════════
+   Passport — Rail, Road and Sky booklets with a stamp per journey.
+
+   Reads the Journeys and Places tabs of the private Trips Ledger Sheet
+   (same Sheet and columns as travel-private.html) through the Sheets API
+   as the signed-in user. Read-only.
+
+   Journeys  id | depart | arrive | from | to | mode | carrier | ref |
+             status | trip | km | with | note | doc
+   Places    name | lat | lon | country | home
+
+   Booklets: Rail = train, Road = bus + road, Sky = flight.
+   Goal stamps are worked out here from the stamped legs; edit GOALS to
+   add or change one.
+══════════════════════════════════════════════════════════════════ */
+const CLIENT_ID      = '501650994787-u2dosea47cv134ohefsjbskj6rc6qo5u.apps.googleusercontent.com';
+const SPREADSHEET_ID = '1X-y2IiW94QcF6ds100F9wNtLNUmoi6RftPZwBqgxxH0';
+const SCOPES = 'https://www.googleapis.com/auth/spreadsheets';
+const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/edit`;
+const PER_PAGE = 6;
+const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const INKS = ['#8b1e2f', '#1f4e79', '#2f6b3a', '#7a4a12', '#5a2d82'];
+const SHAPES = ['50%', '6px', '18px'];
+
+const ICON = {
+  rail: '<svg width="62" height="62" viewBox="0 0 24 24" fill="none" stroke="#e9c977" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M8 16l-1 4M16 16l1 4"/><circle cx="9" cy="13" r=".8"/><circle cx="15" cy="13" r=".8"/></svg>',
+  road: '<svg width="62" height="62" viewBox="0 0 24 24" fill="none" stroke="#e9c977" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M8 18v3M16 18v3M4 7h16"/><circle cx="8" cy="14.5" r=".8"/><circle cx="16" cy="14.5" r=".8"/></svg>',
+  sky:  '<svg width="62" height="62" viewBox="0 0 24 24" fill="none" stroke="#e9c977" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 14l20-5-3 6-9 2-3 4h-2l1-5-4-2z"/><path d="M10 11l-3-5h2l6 4"/></svg>',
+};
+const BOOKS = {
+  rail: { name: 'RAIL', code: 'RL', cover: '#6b1d2a', modes: ['train'], noun: 'Journeys', place: 'Stations', empty: 'No train journeys yet. The first one lands here.' },
+  road: { name: 'ROAD', code: 'RD', cover: '#1f4d3a', modes: ['bus', 'road'], noun: 'Journeys', place: 'Towns', empty: 'No bus or road journeys yet. The first one lands here.' },
+  sky:  { name: 'SKY',  code: 'SK', cover: '#1b2a4a', modes: ['flight'], noun: 'Flights', place: 'Airports', empty: 'No flights yet. The first one lands here.' },
+};
+/* Each goal: what it counts, and the target. kinds: count, km, places, countries, overnight, longest. */
+const GOALS = {
+  rail: [
+    { title: 'First train',     kind: 'count',     goal: 1 },
+    { title: 'Ten journeys',    kind: 'count',     goal: 10 },
+    { title: '1,000 km club',   kind: 'km',        goal: 1000 },
+    { title: '5,000 km club',   kind: 'km',        goal: 5000 },
+    { title: 'Night train',     kind: 'overnight', goal: 1 },
+    { title: 'Ten stations',    kind: 'places',    goal: 10 },
+  ],
+  road: [
+    { title: 'First ride',      kind: 'count',     goal: 1 },
+    { title: 'Ten journeys',    kind: 'count',     goal: 10 },
+    { title: '1,000 km club',   kind: 'km',        goal: 1000 },
+    { title: 'Big road trip',   kind: 'longest',   goal: 500 },
+    { title: 'Overnight ride',  kind: 'overnight', goal: 1 },
+    { title: 'Ten towns',       kind: 'places',    goal: 10 },
+  ],
+  sky: [
+    { title: 'First flight',    kind: 'count',     goal: 1 },
+    { title: 'Ten flights',     kind: 'count',     goal: 10 },
+    { title: '10,000 km club',  kind: 'km',        goal: 10000 },
+    { title: 'Around the earth',kind: 'km',        goal: 40075 },
+    { title: 'Ten airports',    kind: 'places',    goal: 10 },
+    { title: 'Two countries',   kind: 'countries', goal: 2 },
+  ],
+};
+const PAPERS = [['#f6d98a', '#6b3a0a'], ['#c9e8c9', '#1f4d2b'], ['#cfe0f5', '#1b3a6b']];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtKm = n => Math.round(n).toLocaleString('en-IN');
+const pad = n => String(n).padStart(2, '0');
+const stampDate = d => `${pad(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+const niceDate = d => `${d.getDate()} ${MONTHS[d.getMonth()].charAt(0)}${MONTHS[d.getMonth()].slice(1).toLowerCase()} ${d.getFullYear()}`;
+const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+
+let tokenClient, accessToken;
+let LEGS = [], PLACES = {}, HOME = '';
+let state = { book: 'rail', page: {} };
+try { const b = localStorage.getItem('deepu-passport-book'); if (BOOKS[b]) state.book = b; } catch (e){}
+
+/* Same reading of a date cell as the Travel page. */
+function parseWhen(v){
+  if (typeof v === 'number' && isFinite(v)){
+    const u = new Date(Math.round((v - 25569) * 864e5));
+    const at = new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes());
+    if (v % 1 === 0) at.setHours(12);
+    return { at, day: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}` };
+  }
+  const m = /^'?(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2}))?/.exec(String(v || '').trim());
+  if (!m) return null;
+  return { at: new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 12, m[5] ? +m[5] : 0), day: `${m[1]}-${m[2]}-${m[3]}` };
+}
+async function api(path){
+  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}${path}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (res.status === 403) throw new Error('This Google account does not have access to the journey log.');
+  if (res.status === 404) throw new Error('Sheet not found — check SPREADSHEET_ID in this page’s source.');
+  if (!res.ok){
+    let detail = '';
+    try { detail = (await res.json()).error.message; } catch (e){}
+    if (/parse range/i.test(detail)) throw new Error('The Sheet has no Journeys or Places tab yet.');
+    throw new Error(`Sheets API error ${res.status}${detail ? ': ' + detail : ''}`);
+  }
+  return res.json();
+}
+function rowsOf(values){
+  if (!values || !values.length) return [];
+  const h = values[0].map(x => String(x || '').toLowerCase().trim());
+  return values.slice(1).map(r => { const o = {}; h.forEach((k, i) => { o[k] = r[i] == null ? '' : r[i]; }); return o; });
+}
+function haversine(a, b){
+  const R = 6371, rad = x => x * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+async function loadAll(){
+  const r = await api('/values:batchGet?ranges=Journeys&ranges=Places&valueRenderOption=UNFORMATTED_VALUE');
+  const [journeys, places] = (r.valueRanges || []).map(v => v.values || []);
+  PLACES = {}; HOME = '';
+  rowsOf(places).forEach(o => {
+    const name = String(o.name || '').trim(), lat = parseFloat(o.lat), lon = parseFloat(o.lon);
+    if (!name || !isFinite(lat) || !isFinite(lon)) return;
+    PLACES[name] = { name, lat, lon, country: String(o.country || '').trim() };
+    if (/^(y|yes|true|1)$/i.test(String(o.home).trim()) && !HOME) HOME = name;
+  });
+  const now = new Date();
+  LEGS = rowsOf(journeys).map(o => {
+    const dep = parseWhen(o.depart), arr = parseWhen(o.arrive) || dep;
+    const from = String(o.from || '').trim(), to = String(o.to || '').trim();
+    const mode = String(o.mode || '').toLowerCase().trim() || 'road';
+    if (!dep || !from || !to) return null;
+    let km = parseFloat(o.km);
+    if (!isFinite(km) || km <= 0){
+      const a = PLACES[from], b = PLACES[to];
+      km = a && b ? haversine(a, b) * (mode === 'flight' ? 1 : 1.25) : 0;
+    }
+    const planned = String(o.status || '').toLowerCase().trim() === 'planned';
+    return {
+      id: String(o.id || `${from}>${to}@${dep.day}`), dep, arr, from, to, mode, km,
+      carrier: String(o.carrier || '').trim(), ref: String(o.ref || '').trim(),
+      done: !planned && arr.at <= now, overnight: arr.day !== dep.day,
+    };
+  }).filter(Boolean).sort((a, b) => a.dep.at - b.dep.at);
+}
+
+/* ── per-booklet numbers ───────────────────────────────────────────*/
+function bookData(key){
+  const B = BOOKS[key];
+  const legs = LEGS.filter(l => B.modes.includes(l.mode));
+  const done = legs.filter(l => l.done), soon = legs.filter(l => !l.done);
+  const places = new Set(), countries = new Set();
+  let km = 0, longest = 0;
+  const routes = {};
+  done.forEach(l => {
+    places.add(l.from); places.add(l.to); km += l.km; longest = Math.max(longest, l.km);
+    [l.from, l.to].forEach(p => { const c = (PLACES[p] || {}).country; if (c) countries.add(c); });
+    const k = `${l.from} → ${l.to}`; routes[k] = (routes[k] || 0) + 1;
+  });
+  const fav = Object.entries(routes).sort((a, b) => b[1] - a[1])[0];
+  return { B, legs, done, soon, km, longest, places: places.size, countries: countries.size, fav: fav && fav[1] > 1 ? `${fav[0]} (${fav[1]} times)` : '' };
+}
+/* Walk the stamped legs in order and note the leg that first met each goal. */
+function goalsOf(key, d){
+  return GOALS[key].map((g, i) => {
+    let n = 0, km = 0, longest = 0, places = new Set(), countries = new Set(), night = 0, when = null;
+    for (const l of d.done){
+      n++; km += l.km; longest = Math.max(longest, l.km); if (l.overnight) night++;
+      places.add(l.from); places.add(l.to);
+      [l.from, l.to].forEach(p => { const c = (PLACES[p] || {}).country; if (c) countries.add(c); });
+      const v = { count: n, km, longest, places: places.size, countries: countries.size, overnight: night }[g.kind];
+      if (!when && v >= g.goal){ when = l.arr.at; break; }
+    }
+    const val = { count: d.done.length, km: d.km, longest: d.longest, places: d.places, countries: d.countries,
+                  overnight: d.done.filter(l => l.overnight).length }[g.kind];
+    const got = val >= g.goal;
+    const unit = g.kind === 'km' || g.kind === 'longest' ? ' km' : '';
+    const note = got ? `Done ${niceDate(when || new Date())}`
+      : g.kind === 'longest' ? `Longest so far ${fmtKm(val)} km, goal ${fmtKm(g.goal)} km`
+      : g.kind === 'overnight' ? 'Travel overnight once to unlock'
+      : `${fmtKm(val)} of ${fmtKm(g.goal)}${unit}`;
+    const [paper, ink] = got ? PAPERS[i % PAPERS.length] : ['#d9d2c3', '#5f574a'];
+    return { ...g, got, pct: Math.min(100, val / g.goal * 100), note, paper, ink, code: `GL-${BOOKS[key].code}${i + 1}` };
+  });
+}
+
+/* ── render ────────────────────────────────────────────────────────*/
+function stampHtml(l, soon){
+  const h = hash(l.id);
+  const ink = INKS[h % INKS.length], shape = SHAPES[(h >> 3) % SHAPES.length], rot = (h % 15) - 7;
+  const title = [l.carrier, l.ref].filter(Boolean).join(' ') || (l.mode === 'flight' ? 'DEPARTED' : l.mode.toUpperCase());
+  const label = `${l.from} to ${l.to}, ${niceDate(l.dep.at)}${soon ? ', coming up' : ''}`;
+  return `<div class="stamp${soon ? ' soon' : ''}" style="color:${ink};border-radius:${shape};transform:rotate(${rot}deg)" role="img" aria-label="${esc(label)}">
+    <div class="t">${esc(soon ? 'COMING UP' : title.toUpperCase())}</div>
+    <div class="r">${esc(l.from)} → ${esc(l.to)}</div>
+    <div class="d">${stampDate(l.dep.at)}</div></div>`;
+}
+function render(){
+  const key = state.book, d = bookData(key), B = d.B;
+
+  $('shelf').innerHTML = Object.entries(BOOKS).map(([k, b]) => {
+    const n = LEGS.filter(l => b.modes.includes(l.mode) && l.done).length;
+    return `<button class="bk" type="button" data-book="${k}" aria-pressed="${k === key}" style="background:${b.cover}">${b.name} <small>${n} stamp${n === 1 ? '' : 's'}</small></button>`;
+  }).join('');
+
+  const no = `${B.code}-${pad(d.done.length).padStart(4, '0')}`;
+  $('cover').style.background = B.cover;
+  $('cover').innerHTML = `<div class="cover-in"><div class="cover-top">REPUBLIC OF JOURNEYS</div>
+    <div class="crest">${ICON[key]}</div>
+    <div><div class="cover-name">${B.name}</div><div class="cover-no">PASSPORT · ${no}</div></div></div>`;
+
+  const first = d.done[0], next = d.soon[0];
+  const stats = [
+    [d.done.length, B.noun], [fmtKm(d.km), 'Kilometres'],
+    [d.places, B.place], key === 'sky' ? [d.countries, 'Countries'] : [d.longest ? `${fmtKm(d.longest)} km` : '0', 'Longest'],
+  ];
+  const mrz = `P<${B.name}${'<'.repeat(5 - B.name.length)}<SAI<<<<<<<<<<<<<${String(d.done.length).padStart(4, '0')}<<${new Date().getFullYear()}`;
+  $('holder').innerHTML = `<div class="plabel"><span>Holder page</span></div>
+    <div class="holder">
+      <div class="photo"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#8a7a5c" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div>
+      <div class="idgrid"><span>Holder</span><span>Sai</span>
+        <span>First stamp</span><span>${first ? niceDate(first.dep.at) : '—'}</span>
+        <span>Latest</span><span>${d.done.length ? niceDate(d.done[d.done.length - 1].dep.at) : '—'}</span></div>
+    </div>
+    <div class="pstats">${stats.map(([v, l]) => `<div class="pstat"><b style="color:${B.cover}">${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
+    ${d.fav ? `<p class="pnote"><b>Favourite route:</b> ${esc(d.fav)}</p>` : ''}
+    ${next ? `<p class="pnote"><b>Next up:</b> ${esc(next.from)} → ${esc(next.to)}, ${niceDate(next.dep.at)}</p>` : ''}
+    <div class="mrz" aria-hidden="true">${esc(mrz)}</div>`;
+
+  // Stamp pages fill in order like a real passport; upcoming legs follow as dashed stamps.
+  const all = [...d.done.map(l => [l, false]), ...d.soon.map(l => [l, true])];
+  const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
+  const lastDone = Math.max(1, Math.ceil(d.done.length / PER_PAGE));
+  let p = state.page[key];
+  if (p == null || p > pages) p = state.page[key] = lastDone;
+  const slice = all.slice((p - 1) * PER_PAGE, p * PER_PAGE);
+  $('stamp-page').innerHTML = `<div class="plabel"><span>Stamps · page ${p}</span><span>${d.done.length} stamp${d.done.length === 1 ? '' : 's'}</span></div>
+    <div class="stamps">${slice.length ? slice.map(([l, s]) => stampHtml(l, s)).join('') : `<div class="empty">${esc(B.empty)}</div>`}</div>
+    <div class="pager">
+      <button type="button" data-page="-1"${p <= 1 ? ' disabled' : ''} aria-label="Previous page">← Page</button>
+      <span>${p} of ${pages}</span>
+      <button type="button" data-page="1"${p >= pages ? ' disabled' : ''} aria-label="Next page">Page →</button>
+    </div>
+    <a class="addlink" href="${SHEET_URL}" target="_blank" rel="noopener">+ Add a journey in the Sheet ↗</a>`;
+
+  const goals = goalsOf(key, d), got = goals.filter(g => g.got).length;
+  $('goals-title').textContent = `Goal stamps · ${B.name}`;
+  $('goals-sub').textContent = `${got} of ${goals.length} unlocked · a matching journey unlocks one by itself`;
+  $('goals').innerHTML = goals.map(g => `<div class="goal" style="--goal-paper:${g.paper};--goal-ink:${g.ink}">
+      <div class="top"><span>${g.code}</span><span>${g.got ? 'UNLOCKED' : 'LOCKED'}</span></div>
+      <div class="gt">${esc(g.title)}</div>
+      <div><div class="bar" role="progressbar" aria-label="${esc(g.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(g.pct)}"><i style="width:${g.pct}%"></i></div>
+      <div class="gn">${esc(g.note)}</div></div></div>`).join('');
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-book]');
+  if (b){ state.book = b.dataset.book; try { localStorage.setItem('deepu-passport-book', state.book); } catch (err){} render(); return; }
+  const pg = e.target.closest('[data-page]');
+  if (pg && !pg.disabled){ state.page[state.book] += +pg.dataset.page; render(); }
+});
+
+/* ── auth ──────────────────────────────────────────────────────────*/
+function showGateError(msg){ $('gate-error').textContent = msg; }
+function initAuth(){
+  if (!window.google || !google.accounts){ showGateError('Google Sign-In did not load — check the connection and reload.'); return; }
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID, scope: SCOPES,
+    callback: resp => {
+      if (resp.error){ showGateError('Sign-in failed: ' + resp.error); return; }
+      accessToken = resp.access_token;
+      onSignedIn();
+    },
+  });
+  $('signin-btn').addEventListener('click', () => tokenClient.requestAccessToken({ prompt: '' }));
+}
+async function onSignedIn(){
+  try {
+    await loadAll();
+    $('gate').style.display = 'none';
+    $('main').hidden = false;
+    $('foot').hidden = false;
+    render();
+  } catch (e){ showGateError(e.message); }
+}
+window.addEventListener('load', initAuth);
+</script>
+</body>
+</html>

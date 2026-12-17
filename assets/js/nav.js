@@ -33,6 +33,7 @@
     { key: 'gifts',    href: 'gifts-private.html',          icon: '🎁', label: 'Gifts',         group: 'private', desc: 'December book gifts, year by year' },
     { key: 'trips',    href: 'trips-private.html',          icon: '🧳', label: 'Trips',         group: 'private', desc: 'Group trips from Splitwise, across years' },
     { key: 'travel',   href: 'travel-private.html',         icon: '🚇', label: 'Travel',        group: 'private', desc: 'Where I went: network, map and calendar' },
+    { key: 'passport', href: 'passport-private.html',       icon: '🛂', label: 'Passport',      group: 'private', desc: 'Rail, Road and Sky passports, a stamp per journey' },
     { key: 'embers',   href: 'embers-tides-private.html',   icon: '🔥', label: 'Embers',        group: 'private', desc: 'Coded intake index' },
   ];
   /* Archived pages: out of the main nav, listed on archive.html (newest
