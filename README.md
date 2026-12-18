@@ -18,7 +18,6 @@
 | 🏫 School (`2026_school.html`) | School timings, food timetable, exam countdown | Public |
 | 🧮 Exams (`exam.html`) | Touch-friendly practice tests, Regular / Harder (Iron Man or Hulk mode, switchable on the picker), reads from a Sheet, auto-scores | Public |
 | 🎒 Kid (`kid-private.html`) | Report cards by grade/term + Continuous Assessment (CA) results, chip navigation | Private — Google Sign-In |
-| 🎯 Health Goals (`health-goals-private.html`) | Friends' health goals for Dec 2027 — a card per friend with a progress ring, plus All goals list, Scoreboard, Race, Player-card and Medals views (a locked medal per goal that turns gold when done, shareable as a PNG); add, edit, tick off or delete goals | Private — Google Sign-In |
 | 🩺 Health (`health-private.html`) | Vitals, lab panels, trend flags, action plan | Private — Google Sign-In |
 | 🎓 BEd Results (`results-private.html`) | Semester results, subject-by-subject | Private — Google Sign-In |
 | 🏅 Races (`races-private.html`) | Race log with chip times, official splits, and certificate/result PDFs (kept in a private Drive folder, never in this repo) | Private — Google Sign-In |
@@ -26,7 +25,6 @@
 | ✶ Bucket List (`bucket-private.html`) | Life list as star charts — one constellation per section, one star per item | Private — Google Sign-In |
 | 🎙️ Carnatic (`carnatic-private.html`) | Carnatic vocal journey at Artium — badge medallions, lesson ladder, riyaaz log | Private — Google Sign-In |
 | 💡 Ideas (`ideas-private.html`) | Ideas and projects — date each one turned up, status, AI verdict on whether to chase it, impact × effort matrix | Private — Google Sign-In |
-| 🧳 Trips (`trips-private.html`) | Every group trip from its Splitwise export — spend per trip and by category, who fronts the money, who still owes whom; native charts can be written into the Sheet | Private — Google Sign-In |
 | 👣 Team Journey (`team-journey/`) | Telegram mini app for the friends' step challenge — everyone's km add up on one shared route; data and sign-in live in Supabase (`team-api` function), steps sync from iPhones through a Shortcut | Telegram only |
 | 🚇 Travel (`travel-private.html`) | Where I went — journeys as a metro-style network, a real map and a calendar, with a ticket per trip, distance, cities and nights away | Private — Google Sign-In |
 | 🛂 Passport (`passport-private.html`) | Rail, Road and Sky passports — an ink stamp for every journey in the Travel page's journey log (train → Rail, bus and road → Road, flights → Sky), a holder page with totals, and goal stamps that unlock as trips add up (first train, 1,000 km club, night train, ten airports…); read-only | Private — Google Sign-In |
@@ -135,21 +133,7 @@ re-score is asked for by name — which is what makes a verdict overridden by ha
 review must never touch `status` either; that is the family's call, the same rule as the School page's
 homework sync.
 
-**Trips — import a Splitwise CSV, no typing.** `trips-private.html` reads two tabs, created on first sign-in if
-missing: `Trips` (`trip_id | name | year | start | end | currency | people | imported_at`) and `Expenses`
-(`trip_id | date | description | category | cost | payer | nets`). **Import trip** parses a Splitwise group export in the
-browser (`assets/js/trips-core.js`) and appends to both tabs — the name comes from the filename (Splitwise has no
-group-name column; editable before saving), the dates, year, currency and people from the file itself. `nets` is
-Splitwise's signed column per person (`Ana=50.00;Ben=-50.00`), kept as exported so balances are exact. Splitwise's
-`Payment` rows (settle-ups) move balances but are not counted as spend. Importing a trip whose id already exists is
-refused; to fix or remove a trip, edit its rows in the Sheet — the page never deletes.
-
-**Add charts to Sheet** rebuilds a `Charts` tab with a category × trip table and two native Google Sheets charts
-(stacked spend by category per trip, total per trip) via the Sheets API `addChart` — editable in Sheets, not images.
-Group totals are per currency (a currency picker appears when trips differ). Same `spreadsheets` OAuth scope as the
-Bucket List and Ideas pages. One-time setup: create an empty Sheet, put its id in `SPREADSHEET_ID`.
-
-**Travel — a journey log, drawn as a transit network.** `travel-private.html` reads two more tabs of the Trips Ledger
+**Travel — a journey log, drawn as a transit network.** `travel-private.html` reads two tabs of the Trips Ledger
 Sheet: `Journeys` (`id | depart | arrive | from | to | mode | carrier | ref | status | trip | km | with | note`) and `Places`
 (`name | lat | lon | country | home`). One row per leg; legs sharing a `trip` name become one ticket. `mode` is
 `flight | train | bus | road`. `depart` / `arrive` are text (`2026-11-09` or `2026-11-09T15:00`), and the clock decides
