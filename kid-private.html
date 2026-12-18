@@ -96,6 +96,31 @@
   .comment-when{font-size:0.65rem;font-weight:600;color:var(--hblue);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.4rem}
   .comment-body{font-size:0.82rem;color:var(--text);line-height:1.65}
 
+
+  /* ── Olympiads ── */
+  .oly-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:1rem}
+  .oly-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.15rem}
+  .oly-top{display:flex;justify-content:space-between;align-items:flex-start;gap:0.6rem;margin-bottom:0.35rem}
+  .oly-short{font-family:'Fraunces',serif;font-weight:900;font-size:1.35rem}
+  .oly-name{font-size:0.74rem;color:var(--muted);line-height:1.45}
+  .oly-badge{flex-shrink:0;padding:0.15rem 0.6rem;border-radius:999px;font-size:0.64rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em}
+  .oly-badge.est{background:var(--warning-dim);color:var(--warning)}
+  .oly-badge.final{background:var(--success-dim);color:var(--success)}
+  .oly-meta{display:flex;gap:0.9rem;flex-wrap:wrap;font-size:0.7rem;color:var(--muted);margin:0.5rem 0 0.8rem}
+  .oly-meta strong{color:var(--text)}
+  .oly-score{display:flex;align-items:baseline;gap:0.45rem;margin-bottom:0.2rem}
+  .oly-score-val{font-size:1.7rem;font-weight:600}
+  .oly-score-of{font-size:0.8rem;color:var(--muted)}
+  .oly-scope{font-size:0.7rem;color:var(--muted);line-height:1.5;margin-bottom:0.7rem}
+  .oly-note{font-size:0.76rem;padding:0.5rem 0.7rem;border-left:3px solid var(--hamber);background:rgba(240,165,50,.07);border-radius:6px;margin-bottom:0.75rem}
+  .oly-q-title{font-size:0.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:0.4rem 0 0.35rem}
+  .oly-q{display:flex;gap:0.55rem;padding:0.38rem 0;border-bottom:1px solid var(--border);font-size:0.74rem;line-height:1.45}
+  .oly-q:last-child{border-bottom:none}
+  .oly-qn{flex-shrink:0;min-width:2.3rem;max-width:5.5rem;font-weight:700;color:var(--hred)}
+  .oly-q.unclear .oly-qn,.oly-q.unticked .oly-qn{color:var(--muted)}
+  .oly-ans{font-size:0.68rem;color:var(--muted);margin-top:0.1rem}
+  .oly-ans b{color:var(--hgreen);font-weight:600}
+  .oly-source{font-size:0.66rem;color:var(--muted);margin-top:0.8rem;font-style:italic}
   .empty-st{color:var(--muted);font-size:0.85rem;padding:1rem 0}
   .row-dropped td{background:rgba(240,84,92,.08)}
 </style>
@@ -164,6 +189,11 @@
       <div class="skills-groups" id="skills-groups"></div>
     </section>
 
+    <section id="sec-olympiads">
+      <div class="sec-title">Olympiads</div>
+      <div class="oly-grid" id="olympiad-cards"></div>
+    </section>
+
     <section id="sec-comments">
       <div class="sec-title">Advisor Comment</div>
       <div id="comment-body"></div>
@@ -190,8 +220,8 @@ const GRADE_SHEETS = {
 };
 const SCOPES = 'https://www.googleapis.com/auth/spreadsheets.readonly';
 
-const gradeCache = {};   // { [grade]: { meta, grades, skills, ca, breakdown } } — fetched once per grade, then reused
-let DB = { meta: [], grades: [], skills: [], ca: [], breakdown: [] };
+const gradeCache = {};   // { [grade]: { meta, grades, skills, ca, breakdown, olympiads, olympiadQs } } — fetched once per grade, then reused
+let DB = { meta: [], grades: [], skills: [], ca: [], breakdown: [], olympiads: [], olympiadQs: [] };
 let tokenClient, accessToken = null;
 let charts = [];
 let selectedGrade = null;
@@ -271,8 +301,12 @@ async function loadGrade(grade) {
   };
   const ca = await fetchOptionalTab('CA Results');
   const breakdown = await fetchOptionalTab('CA Breakdown');
+  // "Olympiads" (one row per olympiad) + "Olympiad Questions" (wrong /
+  // unclear / unticked questions), joined on OlympiadID. Optional too.
+  const olympiads = await fetchOptionalTab('Olympiads');
+  const olympiadQs = await fetchOptionalTab('Olympiad Questions');
 
-  gradeCache[grade] = { meta, grades: subjectGrades, skills, ca, breakdown };
+  gradeCache[grade] = { meta, grades: subjectGrades, skills, ca, breakdown, olympiads, olympiadQs };
   DB = gradeCache[grade];
 }
 
@@ -361,7 +395,7 @@ function render() {
     return;
   }
 
-  const sections = [renderHead, renderAttendance, renderGrades, renderCA, renderSkills, renderComment];
+  const sections = [renderHead, renderAttendance, renderGrades, renderCA, renderOlympiads, renderSkills, renderComment];
   const errors = [];
   sections.forEach(fn => {
     try { fn(); }
@@ -560,6 +594,57 @@ function renderCABreakdown(caid) {
       const dropped = maxm > 0 && obtained < maxm;
       return `<tr class="${dropped ? 'row-dropped' : ''}"><td>${r.Subject}</td><td>${r['Q#'] || ''}</td><td>${r['What it covered'] || ''}</td><td>${obtained}/${maxm}</td></tr>`;
     }).join('');
+}
+
+/* ══════════════════════════════════════════════════════════
+   OLYMPIADS — Status "Estimate" shows EstLow–EstHigh of EstOutOf
+   (from his ticks); set Status to "Final" and fill FinalScore
+   once SOF publishes the result, and the card switches over.
+══════════════════════════════════════════════════════════ */
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function renderOlympiads() {
+  const el = document.getElementById('olympiad-cards');
+  const rows = (DB.olympiads || []).filter(r => r.OlympiadID);
+  if (!rows.length) { el.innerHTML = `<p class="empty-st">No olympiads for this grade yet — add an "Olympiads" tab to the Sheet.</p>`; return; }
+  el.innerHTML = rows.map(o => {
+    const isFinal = String(o.Status).toLowerCase() === 'final' && o.FinalScore !== '';
+    const qs = (DB.olympiadQs || []).filter(q => q.OlympiadID === o.OlympiadID);
+    const wrong = qs.filter(q => q.Status === 'Wrong');
+    const other = qs.filter(q => q.Status !== 'Wrong');
+    const meta = [
+      o.Year && `<span>Year <strong>${esc(o.Year)}</strong></span>`,
+      o.Class && `<span>Class <strong>${esc(o.Class)}</strong></span>`,
+      o.Set && `<span>Set <strong>${esc(o.Set)}</strong></span>`,
+      o.Level && `<span>Level <strong>${esc(o.Level)}</strong></span>`,
+      o.Questions && `<span><strong>${esc(o.Questions)}</strong> Qs · <strong>${esc(o.MaxMarks)}</strong> marks</span>`,
+    ].filter(Boolean).join('');
+    const score = isFinal
+      ? `<div class="oly-score"><span class="oly-score-val" style="color:var(--hgreen)">${esc(o.FinalScore)}</span><span class="oly-score-of">of ${esc(o.MaxMarks)}</span></div>`
+      : `<div class="oly-score"><span class="oly-score-val" style="color:var(--hamber)">${o.EstLow === o.EstHigh ? esc(o.EstLow) : `${esc(o.EstLow)}–${esc(o.EstHigh)}`}</span><span class="oly-score-of">of ${esc(o.EstOutOf || o.MaxMarks)} (estimate)</span></div>
+         ${o.EstScope ? `<div class="oly-scope">${esc(o.EstScope)}</div>` : ''}`;
+    const qRow = q => `
+      <div class="oly-q ${esc(String(q.Status).toLowerCase())}">
+        <span class="oly-qn">Q${esc(q['Q#'])}</span>
+        <div>${esc(q['What it asked'])}
+          ${(q['His answer'] || q['Right answer']) ? `<div class="oly-ans">${q['His answer'] ? `He picked ${esc(q['His answer'])} · ` : ''}${q['Right answer'] ? `Right: <b>${esc(q['Right answer'])}</b>` : ''}</div>` : ''}
+        </div>
+      </div>`;
+    return `
+      <div class="oly-card">
+        <div class="oly-top">
+          <div><div class="oly-short">${esc(o.Short || o.OlympiadID)}</div><div class="oly-name">${esc(o.Name)}</div></div>
+          <span class="oly-badge ${isFinal ? 'final' : 'est'}">${isFinal ? 'Final' : 'Estimate'}</span>
+        </div>
+        <div class="oly-meta">${meta}</div>
+        ${score}
+        ${o.Note ? `<div class="oly-note">${esc(o.Note)}</div>` : ''}
+        ${wrong.length ? `<div class="oly-q-title">Got wrong (${wrong.length})</div>${wrong.map(qRow).join('')}` : ''}
+        ${other.length ? `<div class="oly-q-title">Unclear or unticked</div>${other.map(qRow).join('')}` : ''}
+        ${isFinal ? '' : `<div class="oly-source">Our own check of his ticked paper, not SOF's result. Results not out yet.</div>`}
+      </div>`;
+  }).join('');
 }
 
 const RATING_CLASS = { Always: 'ok', Often: 'warn', Sometimes: 'warn', Rarely: 'bad', Never: 'bad' };
