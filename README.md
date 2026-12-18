@@ -18,7 +18,6 @@
 | 🏫 School (`2026_school.html`) | School timings, food timetable, exam countdown | Public |
 | 🧮 Exams (`exam.html`) | Touch-friendly practice tests, Regular / Harder (Iron Man or Hulk mode, switchable on the picker), reads from a Sheet, auto-scores | Public |
 | 🎒 Kid (`kid-private.html`) | Report cards by grade/term + Continuous Assessment (CA) results, chip navigation | Private — Google Sign-In |
-| 🎁 Gifts (`gifts-private.html`) | December book gifts to friends' kids — one line per person, a column per year; flags repeat authors and kids ageing into early YA | Private — Google Sign-In |
 | 🎯 Health Goals (`health-goals-private.html`) | Friends' health goals for Dec 2027 — a card per friend with a progress ring, plus All goals list, Scoreboard, Race, Player-card and Medals views (a locked medal per goal that turns gold when done, shareable as a PNG); add, edit, tick off or delete goals | Private — Google Sign-In |
 | 🩺 Health (`health-private.html`) | Vitals, lab panels, trend flags, action plan | Private — Google Sign-In |
 | 🎓 BEd Results (`results-private.html`) | Semester results, subject-by-subject | Private — Google Sign-In |
@@ -189,7 +188,6 @@ deepu-life/
 ├── exam.html                  ← practice tests, hero-themed per test, reads from a Sheet
 ├── health-private.html       ← private health dashboard (Google Sign-In)
 ├── kid-private.html          ← private report-card dashboard (Google Sign-In)
-├── gifts-private.html        ← private December book-gift history (Google Sign-In)
 ├── results-private.html      ← private BEd results dashboard (Google Sign-In)
 ├── races-private.html        ← private race log + certificates (Google Sign-In)
 ├── embers-tides-private.html ← coded intake index (private Sheet; seed built by scripts/)

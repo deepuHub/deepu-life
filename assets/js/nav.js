@@ -30,7 +30,6 @@
     { key: 'carnatic', href: 'carnatic-private.html',       icon: '🎙️', label: 'Carnatic',      group: 'private', desc: 'Vocal journey at Artium' },
     { key: 'ideas',    href: 'ideas-private.html',          icon: '💡', label: 'Ideas',         group: 'private', desc: 'Ideas and projects, with verdicts' },
     { key: 'goals',    href: 'health-goals-private.html',   icon: '🎯', label: 'Health Goals',  group: 'private', desc: 'Friends’ health goals for Dec 2027' },
-    { key: 'gifts',    href: 'gifts-private.html',          icon: '🎁', label: 'Gifts',         group: 'private', desc: 'December book gifts, year by year' },
     { key: 'trips',    href: 'trips-private.html',          icon: '🧳', label: 'Trips',         group: 'private', desc: 'Group trips from Splitwise, across years' },
     { key: 'travel',   href: 'travel-private.html',         icon: '🚇', label: 'Travel',        group: 'private', desc: 'Where I went: network, map and calendar' },
     { key: 'passport', href: 'passport-private.html',       icon: '🛂', label: 'Passport',      group: 'private', desc: 'Rail, Road and Sky passports, a stamp per journey' },
