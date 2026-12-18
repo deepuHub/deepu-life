@@ -198,11 +198,11 @@ input{width:100%;height:54px;border:1.5px solid var(--acc);border-radius:12px;pa
 </section>
 <section class="card" aria-labelledby="howT">
 <h2 id="howT">How it counts</h2>
-<div class="hint" style="font-size:14px;line-height:1.6">Steps: 1,000 steps add 0.75 km.<br>Walk or run: every km counts in full.<br>Ride: one third, so a 30 km ride adds 10 km.<br>Swim: four times, so a 1 km swim adds 4 km.<br>Gym, yoga, sport or dance: 10 minutes count as 1,000 steps.</div>
+<div class="hint" style="font-size:14px;line-height:1.6">Steps: 1,000 steps add 0.75 km.<br>Walk or run: every km counts in full.<br>Ride: one third, so a 30 km ride adds 10 km.<br>Swim: four times, so a 1 km swim adds 4 km.<br>Gym, yoga, sport or dance: 10 minutes count as 1,000 steps.<br>iPhone exercise minutes: any workout your Watch or a fitness app saves counts at 10 minutes per 1,000 steps, but only the part above your steps, rides and swims that day, so nothing counts twice.</div>
 </section>
 <section class="card" aria-labelledby="syncT">
 <h2 id="syncT">Auto sync</h2>
-<div class="hint">Steps, rides and swims can add themselves: on iPhone every evening through a Shortcut, on Android every couple of hours with the Team Journey Sync app. If you sync, type only gym, yoga and other workouts.</div>
+<div class="hint">Steps, rides and swims can add themselves: on iPhone every evening through a Shortcut, which also sends exercise minutes, on Android every couple of hours with the Team Journey Sync app. On Android, type gym, yoga and other workouts. On iPhone they count by themselves if your Watch or fitness app saves them to Health.</div>
 <div>
 <div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d6385a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></div><div><b>Apple Health</b><div class="hint">iPhone or Apple Watch, through a Shortcut</div></div><button class="btn" id="syncBtn">My link</button></div>
 <div class="src"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><div><b>Android</b><div class="hint">Health Connect, through the Team Journey Sync app</div></div><button class="btn" id="syncBtnA">My link</button></div>
@@ -712,7 +712,7 @@ async function setupSync(fresh) {
 <li>Copy your link below, then tap <b>Paste and save</b> in the app. It syncs every couple of hours by itself.</li>
 </ol><div class="hint" style="margin-bottom:10px">Steps, rides and swims come from Health Connect. On Samsung, open Samsung Health, then Settings, then Health Connect, and turn on sharing. Google Fit and Fitbit share by themselves. You can always type steps in too.</div>`
   : `<ol class="steps">
-<li>${r.shortcutUrl ? '<a href="#" id="getSc">Get the Team Journey Shortcut</a> and add it.' : 'Get the Team Journey Shortcut from the organiser and add it.'} It sends today's steps, rides and swims from Apple Health.</li>
+<li>${r.shortcutUrl ? '<a href="#" id="getSc">Get the Team Journey Shortcut</a> and add it.' : 'Get the Team Journey Shortcut from the organiser and add it.'} It sends today's steps, rides, swims and exercise minutes from Apple Health.</li>
 <li>When it asks for your link, paste the one below. It's yours alone, so keep it to yourself.</li>
 <li>In Shortcuts, open Automation, tap +, pick <b>Time of Day</b>, set <b>8:00 PM</b> and <b>Daily</b>, choose <b>Run Immediately</b>, then pick the Team Journey Shortcut.</li>
 <li>Also worth adding: a second automation with App, Telegram, Is Opened, Run Immediately. An iPhone can't read Health while it's locked, so this catches the days the 8 PM run misses.</li>
