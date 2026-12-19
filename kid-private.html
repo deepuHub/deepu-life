@@ -122,6 +122,21 @@
   .oly-ans b{color:var(--hgreen);font-weight:600}
   .oly-source{font-size:0.66rem;color:var(--muted);margin-top:0.8rem;font-style:italic}
   .empty-st{color:var(--muted);font-size:0.85rem;padding:1rem 0}
+
+  /* ── Subject skill marks ── */
+  .ss-legend{font-size:0.7rem;color:var(--muted);margin-bottom:0.8rem;line-height:1.55}
+  .ss-list{display:flex;flex-direction:column;gap:0.5rem}
+  .ss-subj{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .ss-subj summary{list-style:none;display:flex;align-items:center;gap:0.6rem;padding:0.7rem 1rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .ss-subj summary::-webkit-details-marker{display:none}
+  .ss-subj summary::after{content:'▸';color:var(--muted);font-size:0.8rem;transition:transform 0.15s}
+  .ss-subj[open] summary::after{transform:rotate(90deg)}
+  .ss-name{flex:1;font-size:0.84rem;font-weight:600}
+  .ss-count{font-size:0.64rem;color:var(--muted);white-space:nowrap}
+  .ss-count.warn{color:var(--warning)}
+  .ss-body{padding:0 1rem 0.8rem}
+  .ss-strand{font-size:0.64rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin:0.7rem 0 0.2rem}
+  .ss-body .skill-row{font-size:0.76rem;line-height:1.45}
   .row-dropped td{background:rgba(240,84,92,.08)}
 </style>
 </head>
@@ -184,6 +199,12 @@
       </div>
     </section>
 
+    <section id="sec-subject-skills">
+      <div class="sec-title">Skill Marks by Subject</div>
+      <div class="ss-legend" id="ss-legend"></div>
+      <div class="ss-list" id="subject-skills"></div>
+    </section>
+
     <section id="sec-skills">
       <div class="sec-title">Skills &amp; Behaviour</div>
       <div class="skills-groups" id="skills-groups"></div>
@@ -221,7 +242,7 @@ const GRADE_SHEETS = {
 const SCOPES = 'https://www.googleapis.com/auth/spreadsheets.readonly';
 
 const gradeCache = {};   // { [grade]: { meta, grades, skills, ca, breakdown, olympiads, olympiadQs } } — fetched once per grade, then reused
-let DB = { meta: [], grades: [], skills: [], ca: [], breakdown: [], olympiads: [], olympiadQs: [] };
+let DB = { meta: [], grades: [], skills: [], ca: [], breakdown: [], olympiads: [], olympiadQs: [], subjectSkills: [] };
 let tokenClient, accessToken = null;
 let charts = [];
 let selectedGrade = null;
@@ -305,8 +326,11 @@ async function loadGrade(grade) {
   // unclear / unticked questions), joined on OlympiadID. Optional too.
   const olympiads = await fetchOptionalTab('Olympiads');
   const olympiadQs = await fetchOptionalTab('Olympiad Questions');
+  // "Subject Skills" — every strand/skill mark under each subject, joined on
+  // TermID + Subject. Optional, like the tabs above.
+  const subjectSkills = await fetchOptionalTab('Subject Skills');
 
-  gradeCache[grade] = { meta, grades: subjectGrades, skills, ca, breakdown, olympiads, olympiadQs };
+  gradeCache[grade] = { meta, grades: subjectGrades, skills, ca, breakdown, olympiads, olympiadQs, subjectSkills };
   DB = gradeCache[grade];
 }
 
@@ -395,7 +419,7 @@ function render() {
     return;
   }
 
-  const sections = [renderHead, renderAttendance, renderGrades, renderCA, renderOlympiads, renderSkills, renderComment];
+  const sections = [renderHead, renderAttendance, renderGrades, renderSubjectSkills, renderCA, renderOlympiads, renderSkills, renderComment];
   const errors = [];
   sections.forEach(fn => {
     try { fn(); }
@@ -648,6 +672,41 @@ function renderOlympiads() {
 }
 
 const RATING_CLASS = { Always: 'ok', Often: 'warn', Sometimes: 'warn', Rarely: 'bad', Never: 'bad' };
+const PROGRESS_CLASS = { Exemplary: 'ok', Proficient: 'ok', Satisfactory: 'warn', Developing: 'warn', 'Needs Attention': 'bad', Insufficient: 'bad', ...RATING_CLASS };
+
+function renderSubjectSkills() {
+  const el = document.getElementById('subject-skills');
+  const legend = document.getElementById('ss-legend');
+  const rows = (DB.subjectSkills || []).filter(r => r.TermID === selectedTermID);
+  if (!rows.length) {
+    legend.textContent = '';
+    el.innerHTML = `<p class="empty-st">No skill marks for this term yet.</p>`;
+    return;
+  }
+  legend.textContent = 'Tap a subject to see each skill. Amber marks (Satisfactory, Developing, Often, Sometimes) are the ones to work on.';
+  const subjects = [];
+  rows.forEach(r => { if (!subjects.includes(r.Subject)) subjects.push(r.Subject); });
+  el.innerHTML = subjects.map(subj => {
+    const sr = rows.filter(r => r.Subject === subj);
+    const g = DB.grades.find(x => x.TermID === selectedTermID && x.Subject === subj) || {};
+    const toWork = sr.filter(r => PROGRESS_CLASS[r.Progress] !== 'ok').length;
+    let lastStrand = null;
+    const body = sr.map(r => {
+      const head = (r.Strand && r.Strand !== lastStrand) ? `<div class="ss-strand">${esc(r.Strand)}</div>` : '';
+      lastStrand = r.Strand;
+      return `${head}<div class="skill-row"><span class="skill-name">${esc(r.Skill)}</span><span class="rating-pill ${PROGRESS_CLASS[r.Progress] || ''}">${esc(r.Progress)}</span></div>`;
+    }).join('');
+    return `
+      <details class="ss-subj">
+        <summary>
+          <span class="ss-name">${esc(subj)}</span>
+          <span class="ss-count ${toWork ? 'warn' : ''}">${toWork ? `${toWork} to work on` : 'all strong'}</span>
+          ${g.TermGrade ? `<span class="grade-pill ${gradeClass(g.TermGrade)}">${esc(g.TermGrade)}</span>` : ''}
+        </summary>
+        <div class="ss-body">${body}</div>
+      </details>`;
+  }).join('');
+}
 
 function renderSkills() {
   const el = document.getElementById('skills-groups');
