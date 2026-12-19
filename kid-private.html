@@ -166,7 +166,7 @@
 
     <div class="chip-nav">
       <div class="chip-row" id="grade-chips"></div>
-      <div class="chip-row" id="term-chips"></div>
+      <div class="chip-row" id="exam-chips"></div>
     </div>
 
     <section id="sec-attendance">
@@ -185,8 +185,7 @@
     </section>
 
     <section id="sec-ca">
-      <div class="sec-title">Continuous Assessments</div>
-      <div class="chip-row" id="ca-chips" style="margin-bottom:1rem"></div>
+      <div class="sec-title" id="ca-title">Assessment</div>
       <div class="cards" id="ca-summary-cards"></div>
       <div style="overflow-x:auto;margin-top:0.85rem"><table class="data-table" id="ca-table"></table></div>
       <div class="chart-box" id="ca-chart-box" style="margin-top:0.85rem;display:none">
@@ -248,6 +247,7 @@ let charts = [];
 let selectedGrade = null;
 let selectedTermID = null;
 let selectedCAID = null;
+let selectedView = 'report'; // 'report' | 'ca' | 'oly' — only one exam shows at a time
 let gradeLoading = false;
 
 function initAuth() {
@@ -272,10 +272,7 @@ async function onSignedIn() {
     await loadGrade(selectedGrade);
     document.getElementById('gate').style.display = 'none';
     document.getElementById('app').style.display = 'block';
-    const terms = allTermsSorted();
-    selectedTermID = terms.length ? terms[terms.length - 1].TermID : null;
-    const cas = allCAsSorted();
-    selectedCAID = cas.length ? cas[cas.length - 1] : null;
+    pickDefaultExam();
     render();
   } catch (e) {
     showGateError(e.message);
@@ -374,15 +371,66 @@ async function selectGrade(grade) {
   } else {
     DB = gradeCache[grade];
   }
+  pickDefaultExam();
+  render();
+}
+
+/* ══════════════════════════════════════════════════════════
+   EXAMS — one chip per exam (CA1, CA2, SA1, Term 1 report card…)
+   in date order. Picking one shows only that exam's sections.
+══════════════════════════════════════════════════════════ */
+function parseAnyDate(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const s = String(v).trim();
+  if (/^\d{4,6}$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + Number(s) * 864e5); // Sheets serial
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+  return null;
+}
+function examList() {
+  const list = [];
+  allTermsSorted().forEach(t => list.push({ type: 'report', id: t.TermID, label: `Term ${t.Term} Report Card`, date: parseAnyDate(t.PreparedDate) }));
+  allCAsSorted().forEach(id => {
+    const rows = caRows(id);
+    const dates = rows.map(r => parseAnyDate(r.Date)).filter(Boolean).map(d => d.getTime());
+    const name = (rows[0] && rows[0].CAName) || id;
+    list.push({ type: 'ca', id, label: name.split(' — ')[0].trim(), date: dates.length ? new Date(Math.min(...dates)) : null });
+  });
+  // Stable sort by date; exams with no date keep their place after dated ones.
+  const dated = list.map((e, i) => ({ e, i })).sort((a, b) => {
+    const da = a.e.date ? a.e.date.getTime() : Infinity, db = b.e.date ? b.e.date.getTime() : Infinity;
+    return da - db || a.i - b.i;
+  }).map(x => x.e);
+  if ((DB.olympiads || []).some(r => r.OlympiadID)) dated.push({ type: 'oly', id: 'oly', label: 'Olympiads', date: null });
+  return dated;
+}
+function pickDefaultExam() {
   const terms = allTermsSorted();
   selectedTermID = terms.length ? terms[terms.length - 1].TermID : null;
   const cas = allCAsSorted();
   selectedCAID = cas.length ? cas[cas.length - 1] : null;
-  render();
+  const exams = examList().filter(e => e.type !== 'oly');
+  const latest = exams[exams.length - 1];
+  if (latest) selectExam(latest.type, latest.id, true);
+  else selectedView = (DB.olympiads || []).length ? 'oly' : 'report';
 }
-function selectTerm(termID) {
-  selectedTermID = termID;
-  render();
+function selectExam(type, id, silent) {
+  selectedView = type;
+  if (type === 'report') selectedTermID = id;
+  if (type === 'ca') selectedCAID = id;
+  if (!silent) render();
+}
+const VIEW_SECTIONS = {
+  report: ['sec-attendance', 'sec-grades', 'sec-subject-skills', 'sec-skills', 'sec-comments'],
+  ca: ['sec-ca'],
+  oly: ['sec-olympiads'],
+};
+function applyView() {
+  const all = ['sec-attendance', 'sec-grades', 'sec-subject-skills', 'sec-ca', 'sec-skills', 'sec-olympiads', 'sec-comments'];
+  const show = VIEW_SECTIONS[selectedView] || VIEW_SECTIONS.report;
+  all.forEach(id => { document.getElementById(id).style.display = show.includes(id) ? '' : 'none'; });
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -400,10 +448,7 @@ function caMeta(caid) {
   const rows = caRows(caid);
   return rows.length ? { CAName: rows[0].CAName || caid, Grade: rows[0].Grade } : null;
 }
-function selectCA(caid) {
-  selectedCAID = caid;
-  render();
-}
+function selectCA(caid) { selectExam('ca', caid); }
 
 /* ══════════════════════════════════════════════════════════
    RENDER
@@ -419,6 +464,7 @@ function render() {
     return;
   }
 
+  applyView();
   const sections = [renderHead, renderAttendance, renderGrades, renderSubjectSkills, renderCA, renderOlympiads, renderSkills, renderComment];
   const errors = [];
   sections.forEach(fn => {
@@ -445,16 +491,33 @@ function renderChips() {
     return `<button class="chip ${active}" onclick="selectGrade('${g}')">Grade ${g}${divisionSuffix}</button>`;
   }).join('') || `<p class="empty-st">No grades configured.</p>`;
 
-  const termEl = document.getElementById('term-chips');
-  if (!current || gradeLoading) { termEl.innerHTML = ''; return; }
-  const terms = termsForGrade(current.Grade);
-  termEl.innerHTML = terms.map(t => {
-    const active = t.TermID === selectedTermID ? 'active' : '';
-    return `<button class="chip term-chip ${active}" onclick="selectTerm('${t.TermID}')">Term ${t.Term}</button>`;
+  const examEl = document.getElementById('exam-chips');
+  if (gradeLoading) { examEl.innerHTML = ''; return; }
+  examEl.innerHTML = examList().map(e => {
+    const active = e.type === selectedView && (e.type === 'oly' || e.id === (e.type === 'report' ? selectedTermID : selectedCAID)) ? 'active' : '';
+    return `<button class="chip term-chip ${active}" onclick="selectExam('${e.type}','${e.id}')">${esc(e.label)}</button>`;
   }).join('');
 }
 
 function renderHead() {
+  if (selectedView !== 'report') {
+    const any = DB.meta[DB.meta.length - 1];
+    const div = any ? (any.Division || '') : '';
+    let title, extra = '';
+    if (selectedView === 'ca') {
+      const cm = caMeta(selectedCAID);
+      const rows = caRows(selectedCAID);
+      const dates = rows.map(r => parseAnyDate(r.Date)).filter(Boolean).map(d => d.getTime());
+      const fmt = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+      title = `${cm ? cm.CAName : selectedCAID} — Grade ${selectedGrade}${div}`;
+      if (dates.length) extra = `<span>Papers: <strong>${fmt(Math.min(...dates))}${Math.max(...dates) !== Math.min(...dates) ? ' – ' + fmt(Math.max(...dates)) : ''}</strong></span>`;
+    } else {
+      title = `Olympiads — Grade ${selectedGrade}${div}`;
+    }
+    document.getElementById('page-title').textContent = title;
+    document.getElementById('page-meta').innerHTML = `<span>Grade: <strong>${selectedGrade}${div}</strong></span>${any && any.House ? `<span>House: <strong>${esc(any.House)}</strong></span>` : ''}${extra}`;
+    return;
+  }
   const m = selectedMeta();
   document.getElementById('page-title').textContent = m ? `Report Card — Grade ${m.Grade}${m.Division || ''}, Term ${m.Term}` : 'Report Card';
   document.getElementById('page-meta').innerHTML = m ? `
@@ -525,14 +588,14 @@ function renderGrades() {
 }
 
 function renderCA() {
-  const chipsEl = document.getElementById('ca-chips');
+  const titleCA = document.getElementById('ca-title');
   const cardsEl = document.getElementById('ca-summary-cards');
   const tableEl = document.getElementById('ca-table');
   const box = document.getElementById('ca-chart-box');
   const ids = allCAsSorted();
 
   if (!ids.length) {
-    chipsEl.innerHTML = '';
+    titleCA.textContent = 'Assessment';
     cardsEl.innerHTML = `<p class="empty-st">No CA results yet — add a "CA Results" tab to the Sheet.</p>`;
     tableEl.innerHTML = '';
     box.style.display = 'none';
@@ -542,11 +605,7 @@ function renderCA() {
   }
   if (!selectedCAID || !ids.includes(selectedCAID)) selectedCAID = ids[ids.length - 1];
 
-  chipsEl.innerHTML = ids.map(id => {
-    const m = caMeta(id);
-    const active = id === selectedCAID ? 'active' : '';
-    return `<button class="chip term-chip ${active}" onclick="selectCA('${id}')">${m.CAName}</button>`;
-  }).join('');
+  titleCA.textContent = 'Marks by Subject';
 
   const rows = caRows(selectedCAID);
   const totalObtained = rows.reduce((s, r) => s + Number(r.MarksObtained || 0), 0);
