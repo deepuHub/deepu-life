@@ -26,7 +26,6 @@
 | 🎙️ Carnatic (`carnatic-private.html`) | Carnatic vocal journey at Artium — badge medallions, lesson ladder, riyaaz log | Private — Google Sign-In |
 | 💡 Ideas (`ideas-private.html`) | Ideas and projects — date each one turned up, status, AI verdict on whether to chase it, impact × effort matrix | Private — Google Sign-In |
 | 👣 Team Journey (`team-journey/`) | Telegram mini app for the friends' step challenge — everyone's km add up on one shared route; data and sign-in live in Supabase (`team-api` function), steps sync from iPhones through a Shortcut | Telegram only |
-| 🚩 Puri Yatra (`puri-trip.html`) | Group trip with Sri Madhusudhan ji, 23 to 26 Jan 2027 — three tabs at the bottom: Today (the day's places, next stop), Roll call (families here or not yet, Reset attendance) and People (who's coming) | Group: a PIN, view only. Sai: Google Sign-In to tick |
 | 🚇 Travel (`travel-private.html`) | Where I went — journeys as a metro-style network, a real map and a calendar, with a ticket per trip, distance, cities and nights away | Private — Google Sign-In |
 | 🛂 Passport (`passport-private.html`) | Rail, Road and Sky passports — an ink stamp for every journey in the Travel page's journey log (train → Rail, bus and road → Road, flights → Sky), a holder page with totals, and goal stamps that unlock as trips add up (first train, 1,000 km club, night train, ten airports…); read-only | Private — Google Sign-In |
 
@@ -134,17 +133,6 @@ re-score is asked for by name — which is what makes a verdict overridden by ha
 review must never touch `status` either; that is the family's call, the same rule as the School page's
 homework sync.
 
-**Puri Yatra — one private Sheet, two ways in.** `puri-trip.html` reads four tabs of the private "Puri yatra
-Jan 2027 tracker" Sheet: `Families` (`Family | Adults | Kids 7 and up | Under 7 | Total | Notes`), `Days`
-(`Day | Date | Title | Night stay | Bus time | Notes`), `Places` (`Day | Order | Place | Visited | Notes`) and
-`Attendance` (`B1` = the roll call's name; from row 4 `Family | People | Here | Notes`, names and counts pulled from
-`Families`). The group opens it with a PIN: the page posts the PIN to the Sheet's own Apps Script
-(`PuriTripAppScript.gs`, setup steps at its top), which checks it against a script property and returns the tabs.
-That script only reads. Sai, or any editor of the Sheet, signs in with Google and the page reads and writes through
-the Sheets API as that account: a tap on a family ticks its `Here` box, a tap on a place ticks `Visited`, Reset
-attendance unticks the whole `Here` column, and the roll call's name writes `B1`. No names or counts are in the repo,
-the PIN isn't either, and the `Families` notes never reach the page.
-
 **Travel — a journey log, drawn as a transit network.** `travel-private.html` reads two tabs of the Trips Ledger
 Sheet: `Journeys` (`id | depart | arrive | from | to | mode | carrier | ref | status | trip | km | with | note`) and `Places`
 (`name | lat | lon | country | home`). One row per leg; legs sharing a `trip` name become one ticket. `mode` is
@@ -190,7 +178,6 @@ deepu-life/
 ├── bucket-private.html       ← bucket list as constellations (private Sheet; seed in data/bucket-list.tsv)
 ├── carnatic-private.html     ← Carnatic journey at Artium (private Sheet; seed in data/carnatic.tsv)
 ├── ideas-private.html        ← ideas & projects with AI verdicts (private Sheet; seed in data/ideas.tsv)
-├── puri-trip.html            ← Puri yatra tracker: PIN for the group, Google Sign-In for Sai (private Sheet)
 ├── travel-private.html       ← where I went: network, map, calendar (Journeys + Places tabs of the Trips Sheet)
 ├── assets/
 │   ├── css/
@@ -201,7 +188,6 @@ deepu-life/
 │       ├── nav.js            ← <deepu-nav> web component: single source of truth for the nav (pill row + hamburger drawer)
 │       └── timeline.js       ← shared cinematic timeline engine
 ├── AppScript.gs               ← paste into the public tracker's Apps Script
-├── PuriTripAppScript.gs        ← paste into the private Puri yatra Sheet's Apps Script (reads only, PIN-checked)
 ├── ExamAppScript.gs            ← paste into the private Exam Results Sheet's Apps Script
 ├── .nojekyll                  ← disables Jekyll processing (site is plain HTML)
 └── README.md
