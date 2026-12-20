@@ -21,6 +21,7 @@
     { key: 'eats',     href: 'eats.html',                   icon: '🍛', label: 'Eats',          group: 'public',  desc: 'Photo log of everything I ate' },
     { key: 'piepoints',href: 'https://pie-pulse-play.lovable.app', icon: '🥧', label: 'PiePoints', group: 'public',  desc: 'Score tracker, opens in new tab', external: true },
     { key: 'archive',  href: 'archive.html',                icon: '🗄️', label: 'Archive',       group: 'public',  desc: 'Past pages, kept with their dates' },
+    { key: 'puri',     href: 'puri-trip.html',              icon: '🚩', label: 'Puri Yatra',    group: 'private', desc: 'Jan 2027 trip: places, roll call and people' },
     { key: 'kid',      href: 'kid-private.html',            icon: '🎒', label: 'Kid',           group: 'private', desc: 'Report cards and CA results' },
     { key: 'races',    href: 'races-private.html',          icon: '🏅', label: 'Races',         group: 'private', desc: 'Race results, certificates and splits' },
     { key: 'health',   href: 'health-private.html',         icon: '🩺', label: 'Health',        group: 'private', desc: 'Vitals, labs and trend flags' },
