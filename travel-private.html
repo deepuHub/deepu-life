@@ -237,6 +237,8 @@
   .leg time{font-family:'JetBrains Mono',monospace;font-size:.64rem;letter-spacing:.06em;color:var(--muted)}
   .leg b{font-weight:500}
   .leg small{display:block;color:var(--muted);font-size:.72rem;line-height:1.45}
+  .leg .seat{display:block;font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:500;letter-spacing:.02em;line-height:1.5;color:var(--text)}
+  .tk-seat{font-family:'JetBrains Mono',monospace;font-weight:500}
   .leg .km{font-family:'JetBrains Mono',monospace;font-size:.66rem;color:var(--muted);white-space:nowrap;text-align:right}
   .leg .km small{font-size:.92em;opacity:.8}
   .leg i{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.4rem}
@@ -332,8 +334,12 @@
              status | trip | km | with | note | doc
      depart/arrive  text, 2026-11-09 or 2026-11-09T15:00 (local time)
      mode           flight | train | bus | road
-     status         planned = not booked yet; anything else is decided
-                    by the clock (arrived → done, otherwise upcoming)
+     status         planned = not booked yet; cancelled = left off the
+                    page; anything else is decided by the clock
+                    (arrived → done, otherwise upcoming)
+     seat           optional; the seats or berths. Without the column
+                    they are read from the note, e.g. "2A, coach A1
+                    berths 26 and 27" → 2A · Coach A1 · Berths 26, 27
      trip           legs sharing a trip name become one ticket
      km             the ticket's own distance when it prints one; blank
                     = estimated here (great-circle, × 1.25 on the ground)
@@ -451,6 +457,22 @@ function haversine(a, b){
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+/* Seats and berths: a seat (or berth) column if the Sheet has one, else
+   picked out of the note — class, coach and the seat or berth numbers. */
+const isCancelled = o => /^cancell?ed$/i.test(String(o.status || '').trim());
+function seatOf(o){
+  const col = String(o.seat || o.seats || o.berth || o.berths || '').trim();
+  if (col) return col;
+  const n = String(o.note || '');
+  const cls = (/\b(1A|2A|3A|3E|SL|CC|EC|EV|2S)\b/.exec(n) || [])[1] || '';
+  const coach = (/\bcoach\s+([A-Z]{1,2}\d{0,2})\b/i.exec(n) || [])[1] || '';
+  const nums = /\b(berths?|seats?)\s+(?:no\.?\s*)?(\d+[A-Z]?(?:\s*(?:,|and|&|\/)\s*\d+[A-Z]?)*)/i.exec(n);
+  if (!coach && !nums) return '';
+  const list = nums ? nums[2].split(/\s*(?:,|\band\b|&|\/)\s*/i).filter(Boolean) : [];
+  const word = nums ? (/^seat/i.test(nums[1]) ? 'Seat' : 'Berth') + (list.length > 1 ? 's' : '') : '';
+  return [cls, coach ? `Coach ${coach.toUpperCase()}` : '', list.length ? `${word} ${list.join(', ')}` : ''].filter(Boolean).join(' · ');
+}
+
 async function loadAll(){
   const r = await api('/values:batchGet?ranges=Journeys&ranges=Places&valueRenderOption=UNFORMATTED_VALUE');
   const [journeys, places] = (r.valueRanges || []).map(v => v.values || []);
@@ -462,6 +484,7 @@ async function loadAll(){
     if (/^(y|yes|true|1)$/i.test(String(o.home).trim()) && !HOME) HOME = name;
   });
   LEGS = rowsOf(journeys).map(o => {
+    if (isCancelled(o)) return null;
     const dep = parseWhen(o.depart), arr = parseWhen(o.arrive) || dep;
     const from = String(o.from || '').trim(), to = String(o.to || '').trim();
     if (!dep || !from || !to) return null;
@@ -478,6 +501,7 @@ async function loadAll(){
       planned: String(o.status || '').toLowerCase().trim() === 'planned',
       trip: String(o.trip || '').trim() || `${from} → ${to}`,
       who: String(o.with || ''), note: String(o.note || ''), doc: String(o.doc || '').trim(),
+      seat: seatOf(o),
     };
   }).filter(Boolean).sort((a, b) => a.dep.at - b.dep.at);
   /* Stays are optional: a Sheet without a Stays tab still loads. */
@@ -553,7 +577,7 @@ let SEARCH_TEXT = null;
 function searchText(){
   if (SEARCH_TEXT) return SEARCH_TEXT;
   const m = new Map(), add = (k, ...bits) => m.set(k, (m.get(k) || '') + ' ' + bits.filter(Boolean).join(' '));
-  LEGS.forEach(l => add(l.trip, l.trip, l.from, l.to, MODES[l.mode].label, l.carrier, l.ref, l.who, l.note,
+  LEGS.forEach(l => add(l.trip, l.trip, l.from, l.to, MODES[l.mode].label, l.carrier, l.ref, l.seat, l.who, l.note,
                          l.dep.day.slice(0, 4), MONTHS[l.dep.at.getMonth()], l.planned ? 'planned' : ''));
   PLANS.forEach(p => add(p.trip, p.what, p.place, p.note));
   STAYS.forEach(st => add(stayKey(st), stayKey(st), st.name, st.place, st.type, st.via, st.who, st.note,
@@ -1022,6 +1046,7 @@ function ticketHTML(t, next){
       <span class="tk-title">${esc(t.name)}</span>
       <span class="tk-route">${esc(t.route)}</span>
       <span class="tk-sub">${esc(sub)}</span>
+      ${t.legs.filter(l => l.seat).map(l => `<span class="tk-stay tk-seat">💺 ${esc(l.from)} → ${esc(l.to)} · ${esc(l.seat)}</span>`).join('')}
       ${t.stays.map(st => `<span class="tk-stay">🛏 ${esc(st.name)}${st.place ? `, ${esc(st.place)}` : ''} · ${st.nights} night${st.nights === 1 ? '' : 's'}</span>`).join('')}
       ${(t.temples || []).map(tp => `<span class="tk-temple${tp.check ? ' check' : ''}">🛕 ${esc(tp.name)}${tp.check ? ' · to confirm' : ''}</span>`).join('')}
       ${t.gaps.map(g => `<span class="tk-gap">No ticket in the log: ${esc(g)}</span>`).join('')}
@@ -1063,7 +1088,7 @@ function ticketHTML(t, next){
       const when = l.dep.time ? `${fmtDay(l.dep.day)} ${l.dep.time}` : fmtDay(l.dep.day);
       const detail = [[l.carrier, l.ref].filter(Boolean).join(' '), l.note, l.planned ? 'planned, not booked' : ''].filter(Boolean).join(' · ');
       return `<div class="leg"><time>${esc(when)}</time>
-        <div><b><span class="leg-n" title="Leg ${i + 1}">${i + 1}</span><i style="background:${MODES[l.mode].color}" aria-hidden="true"></i>${esc(l.from)} → ${esc(l.to)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</div>
+        <div><b><span class="leg-n" title="Leg ${i + 1}">${i + 1}</span><i style="background:${MODES[l.mode].color}" aria-hidden="true"></i>${esc(l.from)} → ${esc(l.to)}</b>${l.seat ? `<span class="seat">💺 ${esc(l.seat)}</span>` : ''}${detail ? `<small>${esc(detail)}</small>` : ''}</div>
         <span class="km">${l.est ? '≈' : ''}${fmtKm(l.km)} km<br><small>${fmtCO2(legCO2(l))} CO₂e</small></span>
         ${l.doc ? `<button class="docbtn" type="button" data-doc="${esc(docId(l.doc))}" data-doc-label="${esc(`${l.from} → ${l.to}${l.carrier || l.ref ? ` · ${[l.carrier, l.ref].filter(Boolean).join(' ')}` : ''}`)}">🎫 Boarding pass</button>` : ''}</div>`;
     }).join('')}</div>`;
