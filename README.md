@@ -28,7 +28,7 @@
 | 👣 Team Journey (`team-journey/`) | Telegram mini app for the friends' step challenge — everyone's km add up on one shared route; data and sign-in live in Supabase (`team-api` function), steps sync from iPhones through a Shortcut | Telegram only |
 | 🚇 Travel (`travel-private.html`) | Where I went — journeys as a metro-style network, a real map and a calendar, with a ticket per trip, distance, cities and nights away | Private — Google Sign-In |
 | 🛂 Passport (`passport-private.html`) | Rail, Road and Sky passports — an ink stamp for every journey in the Travel page's journey log (train → Rail, bus and road → Road, flights → Sky), a holder page with totals, and goal stamps that unlock as trips add up (first train, 1,000 km club, night train, ten airports…); read-only | Private — Google Sign-In |
-| 🎯 2027 Goals (`goals-2027-private.html`) | My goals for 2027, one card per section (Spiritual goals first), each with its 2026 baseline, target and a progress bar; tick a goal or update its number from the page and it saves to the Sheet | Private — Google Sign-In |
+| 🎯 2027 Goals (`goals-2027-private.html`) | My goals for 2027, one card per section (Spiritual goals first). Progress like the health goals page: start, now and target, a bar with a dot per update, a trend line and a dated log of numbers (Sheet tabs `Goals` and `Updates`, with a `progress` formula column); tick goals done or add new ones from the page | Private — Google Sign-In |
 
 Private pages render nothing until Google authenticates the one account with access to that page's Sheet — enforced by Google, not by the page.
 

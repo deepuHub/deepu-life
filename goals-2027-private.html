@@ -50,31 +50,61 @@
   .sec-count{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.14em;color:var(--muted)}
   .grp{margin-top:.9rem;font-family:'JetBrains Mono',monospace;font-size:.64rem;letter-spacing:.16em;color:var(--grow);text-transform:uppercase}
 
-  .goal{display:grid;grid-template-columns:auto 1fr auto;gap:.2rem .8rem;align-items:start;padding:.75rem 0;border-top:1px solid var(--border)}
+  .goal{border-top:1px solid var(--border)}
   .grp + .goal{border-top:0}
+  .g-row{display:grid;grid-template-columns:auto 1fr auto;gap:.2rem .8rem;align-items:start;padding:.75rem 0}
   .tick{width:28px;height:28px;margin-top:.1rem;border-radius:50%;border:1.5px solid var(--muted2);background:none;cursor:pointer;
         display:grid;place-items:center;color:transparent;font-size:.9rem;transition:all .2s;-webkit-tap-highlight-color:transparent}
   .tick:hover{border-color:var(--run)}
   .tick:focus-visible{outline:2px solid var(--run);outline-offset:2px}
   .goal.done .tick{background:var(--run);border-color:var(--run);color:var(--bg)}
-  .g-body{min-width:0}
+  .g-open{min-width:0;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+  .g-open:focus-visible{outline:2px solid var(--run);outline-offset:3px;border-radius:6px}
   .g-title{font-size:.95rem;line-height:1.4;color:var(--text)}
   .goal.done .g-title{text-decoration:line-through;text-decoration-color:var(--run);color:var(--muted)}
   .g-line{margin-top:.15rem;font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted)}
   .g-line b{color:var(--text);font-weight:500}
-  .g-note{margin-top:.25rem;font-size:.78rem;font-weight:300;line-height:1.5;color:var(--muted)}
-  .bar{position:relative;height:6px;margin-top:.5rem;border-radius:999px;background:var(--surface2);overflow:hidden}
-  .bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:inherit;background:var(--run);transition:width .5s ease}
+  .bar{position:relative;height:6px;margin-top:.45rem;border-radius:999px;background:var(--surface2);overflow:hidden}
+  .bar i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:linear-gradient(90deg,var(--run),var(--grow))}
   .goal.done .bar i{background:var(--grow)}
-  .g-side{display:flex;flex-direction:column;align-items:flex-end;gap:.35rem}
-  .pct{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--run)}
-  .upd{font:inherit;font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.1em;color:var(--muted);background:none;
-       border:1px solid var(--border);border-radius:999px;padding:.3rem .65rem;min-height:32px;cursor:pointer}
-  .upd:hover{color:var(--run);border-color:var(--run)}
-  .edit{display:flex;gap:.4rem;margin-top:.5rem}
-  .edit input{width:9rem}
+  .g-side{display:flex;flex-direction:column;align-items:flex-end;gap:.3rem;cursor:pointer}
+  .pct{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--run)}
+  .chev{font-size:.7rem;color:var(--muted);transition:transform .2s}
+  .goal.open .chev{transform:rotate(180deg)}
+
+  /* ── goal detail: start / now / target, bar, trend, log, updates ── */
+  .g-detail{display:none;flex-direction:column;gap:.8rem;padding:0 0 1rem 2.6rem}
+  .goal.open .g-detail{display:flex}
+  .g-note{font-size:.8rem;font-weight:300;line-height:1.5;color:var(--muted)}
+  .pg-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+  .pg-nums div{border:1px solid var(--border);border-radius:12px;padding:.5rem .7rem;background:var(--bg);min-width:0}
+  .pg-nums span{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.14em;color:var(--muted)}
+  .pg-nums b{display:block;font-family:'JetBrains Mono',monospace;font-size:1.25rem;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis}
+  .pg-nums small{font-size:.7rem;color:var(--muted)}
+  .pg-nums .now{border-color:var(--run);background:var(--run-dim)}
+  .pg-nums .now b{color:var(--run)}
+  .pg-bar{position:relative;height:10px;margin:.3rem 1.4rem 0 0;border-radius:999px;background:var(--surface2)}
+  .pg-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--run),var(--grow))}
+  .pg-bar em{position:absolute;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--bg);opacity:.8}
+  .pg-bar em.cur{width:16px;height:16px;margin:-8px 0 0 -8px;background:var(--text);opacity:1;box-shadow:0 0 0 3px var(--run)}
+  .pg-bar .flag{position:absolute;right:-1.4rem;top:-6px;font-size:.9rem}
+  .pg-sub{display:flex;justify-content:space-between;gap:.6rem;font-size:.8rem;color:var(--muted)}
+  .pg-sub b{font-family:'JetBrains Mono',monospace;color:var(--text)}
+  .pg-chart{display:block;width:100%;max-width:520px;height:auto}
+  .pg-log{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+  .pg-log input[type=text]{width:8rem}
+  .pg-log .msg{flex-basis:100%;font-size:.75rem;color:var(--muted)}
+  .lbl{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.14em;color:var(--muted)}
+  .pg-ups{display:flex;flex-direction:column}
+  .pg-u{display:flex;justify-content:space-between;gap:.6rem;padding:.4rem 0;border-top:1px solid var(--border);font-size:.85rem}
+  .pg-u b{font-family:'JetBrains Mono',monospace;font-weight:500}
+  .pg-u small{color:var(--muted);font-size:.72rem}
+  .up{color:var(--grow);font-family:'JetBrains Mono',monospace;font-size:.72rem}
+  .dn{color:var(--danger);font-family:'JetBrains Mono',monospace;font-size:.72rem}
   input,select,textarea{font:inherit;font-size:.85rem;color:var(--text);background:var(--bg);border:1px solid var(--border);
                         border-radius:10px;padding:.5rem .65rem;min-height:40px}
+  input[type=date]{color-scheme:dark}
+  :root[data-theme="light"] input[type=date]{color-scheme:light}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--run);outline-offset:1px;border-color:transparent}
 
   .empty{padding:.6rem 0 .3rem;font-size:.85rem;font-weight:300;color:var(--muted)}
@@ -129,25 +159,18 @@
       <label>SECTION<input name="section" list="section-list" required placeholder="e.g. Spiritual goals"></label>
       <label>GROUP (OPTIONAL)<input name="group" list="group-list"></label>
       <label class="wide">GOAL<input name="goal" required></label>
-      <label>HOW IT'S MEASURED
-        <select name="measure">
-          <option value="">Just tick when done</option>
-          <option value="count">Count up during 2027</option>
-          <option value="grow">Grow from a 2026 number</option>
-          <option value="percent">A percentage</option>
-        </select>
-      </label>
       <label>UNIT<input name="unit" placeholder="km, books, followers…"></label>
-      <label>2026 BASELINE<input name="baseline_2026"></label>
-      <label>2027 TARGET<input name="target_2027"></label>
+      <label>START<input name="start" inputmode="decimal" placeholder="where you are now"></label>
+      <label>2027 TARGET<input name="target_2027" inputmode="decimal"></label>
+      <label>2026 NUMBER (OPTIONAL)<input name="baseline_2026"></label>
       <label class="wide">NOTES<input name="notes"></label>
-      <div class="row"><button class="btn" type="submit">SAVE TO SHEET</button><span class="hint" id="add-hint"></span></div>
+      <div class="row"><button class="btn" type="submit">SAVE TO SHEET</button><span class="hint" id="add-hint">Leave start and target empty for a goal you just tick.</span></div>
     </form>
     <datalist id="section-list"></datalist>
     <datalist id="group-list"></datalist>
   </details>
 
-  <footer>tick a goal or update a number · saved to the sheet<span class="sync-note" id="sync-note"></span></footer>
+  <footer>tap a goal to log a number · everything saves to the sheet<span class="sync-note" id="sync-note"></span></footer>
 </div>
 
 <script src="assets/js/nav.js?v=20261231"></script>
@@ -155,42 +178,49 @@
 <script src="assets/js/auth.js"></script>
 <script>
 /* ══════════════════════════════════════════════════════════════════
-   goals-2027-private.html — my 2027 goals, one card per section.
+   goals-2027-private.html — my 2027 goals, one card per section,
+   with progress the way the health goals page does it: start, now and
+   target, a bar with a dot per update, a trend line and a dated log.
 
-   DATA — a private Google Sheet "2027 Goals (Private)", tab "Goals":
+   DATA — a private Google Sheet "2027 Goals (Private)":
 
-     section  group  goal  measure  unit  baseline_2026  target_2027
-     current  status  notes  updated
+   tab "Goals"
+     id  section  group  goal  unit  baseline_2026  start  target_2027
+     current  updated  status  notes  progress
+   - id       stable key (G1, G2…), joins the Updates tab.
+   - start / target_2027  numbers. Both set → a progress goal, measured as
+              (now − start) / (target − start). Either empty → a goal you tick.
+   - current / updated  the latest logged number and its date, written by
+              this page so the sheet reads well on its own (and in Excel).
+   - status   "done" ticks the goal (also set when a number reaches target).
+   - progress formula column (ARRAYFORMULA in its header cell). The page
+              never writes it; new rows are appended to columns before it.
 
-   - section  card heading, in first-appearance order.
-   - group    optional sub-heading inside a section.
-   - measure  how progress is worked out from `current`:
-                grow     (current − baseline) / (target − baseline)
-                count    current / target   (counted during 2027)
-                percent  current / target
-                blank    no bar, tick it when done
-   - status   "done" ticks the goal.
-   - updated  date `current` was last changed from this page.
-   Columns are found by header name, so they may be reordered.
+   tab "Updates"  goal_id  date  value  note   — one row per logged number.
 
-   No goal is in this file: the page reads and writes the Sheet through
-   the Sheets API as the signed-in user, and Google refuses anyone the
-   Sheet isn't shared with.
+   Columns are found by header name. No goal is in this file: the page
+   reads and writes the Sheet through the Sheets API as the signed-in user,
+   and Google refuses anyone the Sheet isn't shared with.
 ═══════════════════════════════════════════════════════════════════ */
 const CLIENT_ID      = '501650994787-u2dosea47cv134ohefsjbskj6rc6qo5u.apps.googleusercontent.com';
 const SPREADSHEET_ID = '1RlrpWtUmYYIsq9NZ4PqBUKaeWu8n-d0Q7JM3B8Z0P1Y';
-const SHEET_TAB      = 'Goals';
+const GOALS_TAB = 'Goals', UPDATES_TAB = 'Updates';
 const SCOPES = 'https://www.googleapis.com/auth/spreadsheets';
-const COLS = ['section','group','goal','measure','unit','baseline_2026','target_2027','current','status','notes','updated'];
+const COLS = ['id','section','group','goal','unit','baseline_2026','start','target_2027','current','updated','status','notes','progress'];
+const WRITABLE = COLS.filter(c => c !== 'progress');
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 let tokenClient, accessToken = null;
-let COL = {};            // header name → column index
-let GOALS = [];          // { row, section, group, goal, measure, unit, base, target, current, done, notes }
+let COL = {}, GOALS = [], UPS = [], OPEN = new Set(), HAS_UPDATES = true;
 
 const $ = id => document.getElementById(id);
 const letter = i => String.fromCharCode(65 + i);
-const num = v => { const n = Number(String(v ?? '').replace(/[,\s]/g, '')); return String(v ?? '').trim() !== '' && isFinite(n) ? n : null; };
-const fmt = n => n == null ? '' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: 1 });
+const num = v => { const t = String(v ?? '').replace(/[,\s%]/g, ''); const n = Number(t); return t !== '' && isFinite(n) ? n : null; };
+const fmtN = n => n == null ? '—' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: 1 });
+const withU = (g, n) => fmtN(n) + (g.unit ? (g.unit === '%' ? '%' : ' ' + g.unit) : '');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const niceDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}` : (d || ''); };
 function gateError(msg){ $('gate-error').textContent = msg; }
 function note(msg){ $('sync-note').textContent = msg; }
 
@@ -220,8 +250,11 @@ async function api(path, opts = {}){
 
 async function load(){
   try {
-    const data = await api(`values/${encodeURIComponent(SHEET_TAB)}`);
-    parse(data.values || []);
+    const g = await api(`values/${encodeURIComponent(GOALS_TAB)}`);
+    let u = { values: [] };
+    try { u = await api(`values/${encodeURIComponent(UPDATES_TAB)}`); HAS_UPDATES = true; }
+    catch (e) { if (/access/.test(e.message)) HAS_UPDATES = false; else throw e; }
+    parse(g.values || [], u.values || []);
     $('gate').hidden = true;
     $('stats').classList.add('show');
     $('add').hidden = false;
@@ -231,40 +264,50 @@ async function load(){
   }
 }
 
-function parse(rows){
+function parse(rows, ups){
   if (!rows.length) throw new Error('The Goals tab is empty — it needs a header row.');
   const header = rows[0].map(h => String(h || '').toLowerCase().trim());
   COL = {};
   COLS.forEach(c => { COL[c] = header.indexOf(c); });
   if (COL.goal < 0 || COL.section < 0) throw new Error('The Goals tab needs section and goal columns.');
   const cell = (r, c) => (COL[c] > -1 && r[COL[c]] != null ? String(r[COL[c]]).trim() : '');
+
+  UPS = [];
+  if (ups.length){
+    const uh = ups[0].map(h => String(h || '').toLowerCase().trim());
+    const iId = uh.indexOf('goal_id'), iOn = uh.indexOf('date'), iV = uh.indexOf('value'), iN = uh.indexOf('note');
+    ups.slice(1).forEach(r => {
+      const v = num(r[iV]);
+      if (!r[iId] || v == null) return;
+      UPS.push({ id: String(r[iId]).trim(), on: String(r[iOn] || '').trim(), v, note: iN > -1 ? String(r[iN] || '').trim() : '' });
+    });
+  }
+
   GOALS = [];
   rows.slice(1).forEach((r, i) => {
     const goal = cell(r, 'goal');
     if (!goal) return;
-    GOALS.push({
-      row: i + 2, goal,
-      section: cell(r, 'section') || 'Other', group: cell(r, 'group'),
-      measure: cell(r, 'measure').toLowerCase(), unit: cell(r, 'unit'),
-      baseRaw: cell(r, 'baseline_2026'), targetRaw: cell(r, 'target_2027'),
-      current: cell(r, 'current'), done: cell(r, 'status').toLowerCase() === 'done',
-      notes: cell(r, 'notes'),
-    });
+    const g = {
+      row: i + 2, goal, id: cell(r, 'id') || 'row' + (i + 2),
+      section: cell(r, 'section') || 'Other', group: cell(r, 'group'), unit: cell(r, 'unit'),
+      baseRaw: cell(r, 'baseline_2026'), start: num(cell(r, 'start')), target: num(cell(r, 'target_2027')),
+      current: num(cell(r, 'current')), updated: cell(r, 'updated'),
+      done: cell(r, 'status').toLowerCase() === 'done', notes: cell(r, 'notes'),
+    };
+    g.isNum = g.start != null && g.target != null && g.start !== g.target;
+    g.ups = UPS.filter(u => u.id === g.id).sort((a, b) => a.on.localeCompare(b.on));
+    const last = g.ups[g.ups.length - 1];
+    g.now = last ? last.v : (g.current != null ? g.current : g.start);
+    g.lastOn = last ? last.on : g.updated;
+    GOALS.push(g);
   });
 }
 
-/* 0..1, or null when there's nothing to measure yet. */
-function progress(g){
+/* Share of the way from start to target, 0..1 (works for targets below the start too). */
+function shareOf(g, v = g.now){
   if (g.done) return 1;
-  const base = num(g.baseRaw), target = num(g.targetRaw), cur = num(g.current);
-  if (!g.measure || target == null) return null;
-  if (g.measure === 'grow'){
-    if (base == null || target === base) return null;
-    if (cur == null) return 0;
-    return Math.max(0, Math.min(1, (cur - base) / (target - base)));
-  }
-  if (cur == null) return 0;
-  return target ? Math.max(0, Math.min(1, cur / target)) : null;
+  if (!g.isNum) return null;
+  return Math.max(0, Math.min(1, (v - g.start) / (g.target - g.start)));
 }
 
 function render(){
@@ -278,11 +321,13 @@ function render(){
 
   order.forEach(sec => {
     const list = bySec.get(sec);
+    const ps = list.map(g => shareOf(g)).filter(p => p != null);
     const card = document.createElement('section');
     card.className = 'sec';
     card.innerHTML = '<div class="sec-head"><span class="sec-name"></span><span class="sec-count"></span></div>';
     card.querySelector('.sec-name').textContent = sec;
-    card.querySelector('.sec-count').textContent = `${list.filter(g => g.done).length}/${list.length} DONE`;
+    card.querySelector('.sec-count').textContent =
+      `${list.filter(g => g.done).length}/${list.length} DONE` + (ps.length ? ` · ${Math.round(ps.reduce((a, b) => a + b, 0) / ps.length * 100)}% OF THE WAY` : '');
     let lastGroup = null;
     list.forEach(g => {
       if (g.group && g.group !== lastGroup){
@@ -296,84 +341,121 @@ function render(){
     });
     host.appendChild(card);
   });
-  if (!order.length){
-    host.innerHTML = '<p class="empty">No goals yet. Add the first one below.</p>';
-  }
+  if (!order.length) host.innerHTML = '<p class="empty">No goals yet. Add the first one below.</p>';
 
-  // stats
-  const ps = GOALS.map(progress).filter(p => p != null);
+  const ps = GOALS.map(g => shareOf(g)).filter(p => p != null);
   $('s-total').textContent = GOALS.length;
   $('s-done').textContent = GOALS.filter(g => g.done).length;
   $('s-avg').textContent = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length * 100) + '%' : '—';
 
-  // suggestions for the add form
-  $('section-list').innerHTML = '';
-  order.forEach(s => { const o = document.createElement('option'); o.value = s; $('section-list').appendChild(o); });
-  $('group-list').innerHTML = '';
-  [...new Set(GOALS.map(g => g.group).filter(Boolean))].forEach(s => { const o = document.createElement('option'); o.value = s; $('group-list').appendChild(o); });
+  $('section-list').innerHTML = order.map(s => `<option value="${esc(s)}">`).join('');
+  $('group-list').innerHTML = [...new Set(GOALS.map(g => g.group).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('');
 }
 
 function goalEl(g){
   const el = document.createElement('div');
-  el.className = 'goal' + (g.done ? ' done' : '');
+  el.className = 'goal' + (g.done ? ' done' : '') + (OPEN.has(g.id) ? ' open' : '');
+  const p = shareOf(g);
+  const line = g.isNum
+    ? `${esc(fmtN(g.start))} → <b>${esc(fmtN(g.now))}</b> → ${esc(withU(g, g.target))}`
+    : (g.baseRaw ? `2026: ${esc(g.baseRaw)}` : 'tick when done');
   el.innerHTML = `
-    <button class="tick" type="button" aria-label="Mark done">✓</button>
-    <div class="g-body">
-      <div class="g-title"></div>
-      <div class="g-line"></div>
-      <div class="bar" hidden><i></i></div>
-      <div class="g-note"></div>
-      <form class="edit" hidden><input type="text" inputmode="decimal"><button class="btn" type="submit">SAVE</button><button class="btn ghost" type="button">CANCEL</button></form>
+    <div class="g-row">
+      <button class="tick" type="button" aria-label="Mark done" aria-pressed="${g.done}">✓</button>
+      <button class="g-open" type="button" aria-expanded="${OPEN.has(g.id)}">
+        <div class="g-title">${esc(g.goal)}</div>
+        <div class="g-line">${line}</div>
+        ${p != null ? `<div class="bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>` : ''}
+      </button>
+      <div class="g-side">${p != null ? `<span class="pct">${Math.round(p * 100)}%</span>` : ''}<span class="chev" aria-hidden="true">▾</span></div>
     </div>
-    <div class="g-side"><span class="pct"></span></div>`;
-  el.querySelector('.g-title').textContent = g.goal;
-  el.querySelector('.g-note').textContent = g.notes;
-
-  const unit = g.unit ? ' ' + g.unit : '';
-  const base = num(g.baseRaw), target = num(g.targetRaw), cur = num(g.current);
-  const line = el.querySelector('.g-line');
-  const parts = [];
-  if (g.baseRaw) parts.push(`2026 <b>${esc(base != null ? fmt(base) : g.baseRaw)}</b>`);
-  if (g.targetRaw) parts.push(`target <b>${esc(target != null ? fmt(target) : g.targetRaw)}</b>${esc(unit)}`);
-  if (g.current) parts.push(`now <b>${esc(cur != null ? fmt(cur) : g.current)}</b>`);
-  line.innerHTML = parts.join(' · ');
-
-  const p = progress(g);
-  if (p != null){
-    el.querySelector('.bar').hidden = false;
-    requestAnimationFrame(() => { el.querySelector('.bar i').style.width = (p * 100) + '%'; });
-    el.querySelector('.pct').textContent = Math.round(p * 100) + '%';
-  }
-
-  el.querySelector('.tick').setAttribute('aria-pressed', g.done ? 'true' : 'false');
+    <div class="g-detail">${OPEN.has(g.id) ? detail(g) : ''}</div>`;
   el.querySelector('.tick').addEventListener('click', () => toggleDone(g));
-
-  if (g.measure && COL.current > -1){
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'upd'; b.textContent = 'UPDATE';
-    el.querySelector('.g-side').appendChild(b);
-    const form = el.querySelector('.edit'), input = form.querySelector('input');
-    b.addEventListener('click', () => { form.hidden = false; input.value = g.current; input.focus(); });
-    form.querySelector('.ghost').addEventListener('click', () => { form.hidden = true; });
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
-      const was = g.current;
-      g.current = input.value.trim();
-      render();
-      try {
-        await writeRow(g.row, { current: g.current, updated: today() });
-        note('');
-      } catch (err) {
-        g.current = was; render();
-        note('Could not save to the sheet — ' + err.message);
-      }
-    });
-  }
+  el.querySelector('.g-open').addEventListener('click', () => { OPEN.has(g.id) ? OPEN.delete(g.id) : OPEN.add(g.id); render(); });
+  el.querySelector('.g-side').addEventListener('click', () => { OPEN.has(g.id) ? OPEN.delete(g.id) : OPEN.add(g.id); render(); });
+  const log = el.querySelector('[data-log]');
+  if (log) log.addEventListener('submit', e => { e.preventDefault(); logNumber(g, log); });
   return el;
 }
 
-function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-function today(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function detail(g){
+  let s = g.notes ? `<div class="g-note">${esc(g.notes)}</div>` : '';
+  if (!g.isNum) return s + `<div class="g-note">Tap the circle when this one is done.</div>`;
+  const p = shareOf(g), dir = g.target < g.start ? -1 : 1, left = (g.target - g.now) * dir, moved = (g.now - g.start) * dir;
+  const dots = g.ups.map(u => `<em style="left:${(shareOf({ ...g, done: false }, u.v) * 100).toFixed(1)}%"></em>`).join('');
+  const togo = g.done || left <= 0 ? 'Target reached' : `${esc(withU(g, left))} to go`;
+  s += `<div class="pg-nums">
+      <div><span>START</span><b>${esc(fmtN(g.start))}</b><small>${esc(g.unit)}</small></div>
+      <div class="now"><span>NOW</span><b>${esc(fmtN(g.now))}</b><small>${g.lastOn ? esc(niceDate(g.lastOn)) : 'no update yet'}</small></div>
+      <div><span>TARGET</span><b>${esc(fmtN(g.target))}</b><small>${esc(g.unit)}</small></div></div>
+    <div class="pg-bar" role="img" aria-label="${Math.round(p * 100)}% of the way"><i style="width:${(p * 100).toFixed(1)}%"></i>${dots}<em class="cur" style="left:${(p * 100).toFixed(1)}%"></em><span class="flag" aria-hidden="true">🏁</span></div>
+    <div class="pg-sub"><span>${moved > 0 ? esc(withU(g, Math.abs(g.now - g.start))) + (dir < 0 ? ' down' : ' up') + ', ' : ''}${togo}</span><b>${Math.round(p * 100)}%</b></div>`;
+  if (g.ups.length) s += spark(g);
+  if (HAS_UPDATES){
+    s += `<form class="pg-log" data-log>
+        <span class="lbl" style="flex-basis:100%">LOG A NEW NUMBER</span>
+        <input type="text" inputmode="decimal" name="v" value="${esc(g.now)}" aria-label="New number">
+        <input type="date" name="on" max="${todayIso()}" value="${todayIso()}" aria-label="Date">
+        <button class="btn" type="submit">SAVE UPDATE</button>
+        <span class="msg" data-msg></span></form>`;
+  } else {
+    s += `<div class="g-note">Add a tab named "Updates" (goal_id, date, value, note) to the sheet to log numbers.</div>`;
+  }
+  s += upsList(g);
+  return s;
+}
+
+function spark(g){
+  const W = 320, H = 120, pl = 34, pr = 12, pt = 12, pb = 20;
+  const pts = [{ v: g.start, on: '' }].concat(g.ups), vals = pts.map(u => u.v).concat([g.target]);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * .08 || 1; lo -= pad; hi += pad;
+  const n = pts.length, x = i => pl + (W - pl - pr) * (n < 2 ? 0 : i / (n - 1)), y = v => pt + (H - pt - pb) * (hi - v) / (hi - lo);
+  const line = pts.map((u, i) => `${x(i).toFixed(1)},${y(u.v).toFixed(1)}`).join(' ');
+  const lab = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? `${+m[3]} ${MON[+m[2] - 1]}` : 'start'; };
+  let s = `<svg class="pg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Trend from ${esc(withU(g, g.start))} to ${esc(withU(g, g.now))}, target ${esc(withU(g, g.target))}">`;
+  [g.start, g.target].forEach(v => { s += `<text x="${pl - 5}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono" font-size="9.5" fill="currentColor" opacity=".55">${esc(fmtN(v))}</text>`; });
+  s += `<line x1="${pl}" x2="${W - pr}" y1="${y(g.target).toFixed(1)}" y2="${y(g.target).toFixed(1)}" stroke="var(--grow)" stroke-width="1.3" stroke-dasharray="4 4"/>`;
+  s += `<polyline points="${line}" fill="none" stroke="var(--run)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  pts.forEach((u, i) => { const c = i === n - 1; s += `<circle cx="${x(i).toFixed(1)}" cy="${y(u.v).toFixed(1)}" r="${c ? 4.5 : 2.6}" fill="${c ? 'var(--text)' : 'var(--bg)'}" stroke="var(--run)" stroke-width="${c ? 2.5 : 1.6}"/>`; });
+  s += `<text x="${pl}" y="${H - 5}" font-family="JetBrains Mono" font-size="9" fill="currentColor" opacity=".55">${esc(lab(pts[0].on))}</text><text x="${W - pr}" y="${H - 5}" text-anchor="end" font-family="JetBrains Mono" font-size="9" fill="currentColor" opacity=".55">${esc(lab(pts[n - 1].on))}</text>`;
+  return `<div style="color:var(--text)">${s}</svg></div>`;
+}
+
+function upsList(g){
+  if (!g.ups.length) return `<div class="g-note">No updates yet. Log the first number above.</div>`;
+  const good = d => d * (g.target < g.start ? -1 : 1) > 0;
+  const L = g.ups.map((u, i) => ({ u, prev: i ? g.ups[i - 1].v : g.start })).reverse();
+  return `<div class="pg-ups"><span class="lbl">UPDATES · ${g.ups.length}</span>` + L.slice(0, 20).map(({ u, prev }) => {
+    const d = u.v - prev;
+    return `<div class="pg-u"><span><b>${esc(withU(g, u.v))}</b>${d ? ` <span class="${good(d) ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${esc(fmtN(Math.abs(d)))}</span>` : ''}</span><small>${esc(niceDate(u.on))}</small></div>`;
+  }).join('') + '</div>';
+}
+
+async function logNumber(g, form){
+  const msg = form.querySelector('[data-msg]');
+  const v = num(form.v.value), on = form.on.value || todayIso();
+  if (v == null){ msg.textContent = 'Enter a number.'; return; }
+  form.querySelectorAll('button,input').forEach(b => b.disabled = true);
+  msg.textContent = 'Saving…';
+  try {
+    await api(`values/${encodeURIComponent(UPDATES_TAB + '!A:D')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+      method: 'POST', body: JSON.stringify({ values: [[g.id, on, v, '']] }),
+    });
+    g.ups.push({ id: g.id, on, v, note: '' });
+    g.ups.sort((a, b) => a.on.localeCompare(b.on));
+    const last = g.ups[g.ups.length - 1];
+    g.now = last.v; g.lastOn = last.on;
+    const hit = g.target < g.start ? g.now <= g.target : g.now >= g.target;
+    const fields = { current: g.now, updated: g.lastOn };
+    if (hit && !g.done){ g.done = true; fields.status = 'done'; }
+    await writeRow(g.row, fields);
+    note('');
+    render();
+  } catch (e) {
+    form.querySelectorAll('button,input').forEach(b => b.disabled = false);
+    msg.textContent = 'Could not save — ' + e.message;
+  }
+}
 
 async function toggleDone(g){
   if (COL.status < 0){ note('Add a "status" column to the sheet to tick goals.'); return; }
@@ -388,26 +470,30 @@ async function toggleDone(g){
   }
 }
 
-/* Writes the named cells of one row, one small PUT per cell. */
+/* Writes the named cells of one row of the Goals tab. */
 async function writeRow(row, fields){
-  for (const [name, value] of Object.entries(fields)){
-    if (COL[name] == null || COL[name] < 0) continue;
-    const range = `${SHEET_TAB}!${letter(COL[name])}${row}`;
-    await api(`values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`, {
-      method: 'PUT', body: JSON.stringify({ values: [[value]] }),
-    });
-  }
+  const data = Object.entries(fields)
+    .filter(([name]) => COL[name] > -1 && name !== 'progress')
+    .map(([name, value]) => ({ range: `${GOALS_TAB}!${letter(COL[name])}${row}`, values: [[value]] }));
+  if (!data.length) return;
+  await api('values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data }) });
 }
 
 $('add-form').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
-  const width = Math.max(...Object.values(COL)) + 1;
+  const cols = WRITABLE.filter(c => COL[c] > -1);
+  const width = Math.max(...cols.map(c => COL[c])) + 1;
   const row = Array(width).fill('');
-  COLS.forEach(c => { if (COL[c] > -1 && f.has(c)) row[COL[c]] = String(f.get(c)).trim(); });
+  const nextId = 'G' + (Math.max(0, ...GOALS.map(g => Number(/^G(\d+)$/.exec(g.id)?.[1] || 0))) + 1);
+  const vals = { id: nextId };
+  ['section','group','goal','unit','baseline_2026','start','target_2027','notes'].forEach(c => { if (f.has(c)) vals[c] = String(f.get(c)).trim(); });
+  ['start','target_2027','baseline_2026'].forEach(c => { if (num(vals[c]) != null) vals[c] = num(vals[c]); });
+  cols.forEach(c => { if (vals[c] != null) row[COL[c]] = vals[c]; });
   $('add-hint').textContent = 'Saving…';
   try {
-    const res = await api(`values/${encodeURIComponent(SHEET_TAB)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {
+    const last = letter(width - 1);
+    await api(`values/${encodeURIComponent(`${GOALS_TAB}!A:${last}`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
       method: 'POST', body: JSON.stringify({ values: [row] }),
     });
     e.target.reset();
