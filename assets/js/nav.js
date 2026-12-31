@@ -31,6 +31,7 @@
     { key: 'ideas',    href: 'ideas-private.html',          icon: '💡', label: 'Ideas',         group: 'private', desc: 'Ideas and projects, with verdicts' },
     { key: 'travel',   href: 'travel-private.html',         icon: '🚇', label: 'Travel',        group: 'private', desc: 'Where I went: network, map and calendar' },
     { key: 'passport', href: 'passport-private.html',       icon: '🛂', label: 'Passport',      group: 'private', desc: 'Rail, Road and Sky passports, a stamp per journey' },
+    { key: 'goals2027',href: 'goals-2027-private.html',     icon: '🎯', label: '2027 Goals',    group: 'private', desc: 'My goals for 2027, starting with spiritual goals' },
     { key: 'embers',   href: 'embers-tides-private.html',   icon: '🔥', label: 'Embers',        group: 'private', desc: 'Coded intake index' },
   ];
   /* Archived pages: out of the main nav, listed on archive.html (newest
